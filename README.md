@@ -8,12 +8,13 @@
 
 - A small Swift package that can be built and tested on supported Apple platforms.
 - An initial model of 64-bit PowerPC general-purpose registers and selected CPU state.
+- An experimental interpreter for a small instruction subset: `addi`, `addis`, `ori`, `lwz`, and `stw`.
 - Bounds-checked guest memory with big-endian 32-bit reads and writes.
 - Unit tests for the initial state and memory helpers.
 
 ## Important technical reality
 
-The Xbox 360 uses a custom multi-core Xenon CPU, a complex GPU, audio hardware, memory-mapped devices, and a substantial system software stack. A real emulator needs accurate CPU instruction execution, timing, graphics, audio, storage, and system services. None of those complete subsystems exist yet.
+The Xbox 360 uses a custom multi-core Xenon CPU, a complex GPU, audio hardware, memory-mapped devices, and a substantial system software stack. A real emulator needs accurate CPU instruction execution, timing, graphics, audio, storage, and system services. The CPU interpreter is only a small starting subset; it is not yet a complete Xenon implementation. GPU, audio, timing, memory-mapped devices, and system services are not implemented.
 
 An iPhone 12 is a constrained target for this scale of emulation. Building the project on GitHub does not by itself install or run an app on an iPhone; an iOS app build and signing workflow will be needed later.
 
