@@ -1,41 +1,30 @@
 # Development roadmap
 
-This roadmap separates foundational experiments from the much larger work required for compatibility.
+## Stage 1 — Core scaffolding
+- [x] Swift package and automated test target
+- [x] Initial PowerPC state model with 32 general-purpose registers
+- [x] Bounds-checked guest memory with big-endian 32-bit access
+- [x] GitHub Actions workflow running `swift test`
 
-## Stage 1 — project foundation
+## Stage 2 — CPU research and execution
+- [ ] Document the Xbox 360 Xenon CPU architecture from reliable references
+- [ ] Add instruction decoding with focused unit tests
+- [ ] Implement a small, verified subset of PowerPC-derived instructions
+- [ ] Model the three-core / six-hardware-thread topology
+- [ ] Investigate VMX128 separately; do not assume standard AltiVec is identical
 
-- [x] Swift package and test target
-- [x] Basic 64-bit PowerPC register-state model
-- [x] Bounds-checked, big-endian guest memory helpers
-- [x] Initial unit tests
-- [ ] Continuous integration on macOS
+## Stage 3 — System components
+- [ ] Define the console memory map from documented sources
+- [ ] Add GPU command and audio subsystem interfaces
+- [ ] Add guest exception, interrupt, and device models
 
-## Stage 2 — CPU research
+## Stage 4 — iOS application
+- [ ] Add a SwiftUI front end after the core APIs stabilize
+- [ ] Measure performance on real supported Apple hardware
+- [ ] Investigate signing, packaging, and iOS platform constraints
 
-- [ ] Document the relevant PowerPC instruction subsets and Xbox 360-specific differences
-- [ ] Define an instruction representation and decoder tests
-- [ ] Implement a small, independently tested set of integer instructions
-- [ ] Add condition-register and branch behavior tests
-- [ ] Research accurate exception and memory-ordering behavior
-
-## Stage 3 — system model
-
-- [ ] Define guest address-space regions and memory mapping
-- [ ] Model basic device interfaces without pretending they are functional hardware
-- [ ] Research thread scheduling and timing requirements
-
-## Stage 4 — graphics and audio research
-
-- [ ] Document the GPU command model and graphics translation challenges
-- [ ] Design a host-independent graphics interface
-- [ ] Document audio processing and synchronization requirements
-
-## Stage 5 — application shell
-
-- [ ] Create an iOS user interface for project status and configuration
-- [ ] Add a legally sourced homebrew test workflow
-- [ ] Investigate a signed iOS build pipeline
-
-## Reality checks
-
-A complete Xbox 360 emulator is a major systems-engineering project. Passing the early unit tests only verifies small helper components; it does not demonstrate CPU compatibility, boot capability, or game compatibility. Performance on iPhone 12 must be measured rather than assumed.
+## Scope and limitations
+This repository is an experimental research project, not a working Xbox 360
+emulator. It currently contains foundational data structures only. It cannot
+boot the Xbox 360 dashboard or run commercial games. Compatibility, accuracy,
+and performance must be demonstrated by tests rather than assumed.
