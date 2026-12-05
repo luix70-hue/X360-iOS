@@ -54,7 +54,7 @@ struct ContentView: View {
             ZStack {
                 Circle().fill(Color.green.opacity(0.13)).frame(width: 150, height: 150)
                 Circle().stroke(Color.green.opacity(0.8), lineWidth: 3).frame(width: 112, height: 112)
-                Image(systemName: "xbox.logo")
+                Image(systemName: "x.circle")
                     .font(.system(size: 72, weight: .light))
                     .foregroundStyle(.green)
             }
@@ -83,7 +83,7 @@ struct ContentView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            Image(systemName: "xbox.logo").font(.system(size: 27, weight: .medium)).foregroundStyle(.green)
+            Image(systemName: "x.circle").font(.system(size: 27, weight: .medium)).foregroundStyle(.green)
             Text("X360").font(.system(size: 20, weight: .black, design: .rounded)).tracking(3)
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
