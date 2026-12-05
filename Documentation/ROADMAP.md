@@ -19,7 +19,7 @@
 - [ ] Add guest exception, interrupt, and device models
 
 ## Stage 4 — iOS application
-- [ ] Add a SwiftUI front end after the core APIs stabilize
+- [x] Add initial SwiftUI startup screen, dashboard, profile header, game shelf, selected-game panel and file importer\n- [x] Persist imported file references with app-local bookmarks\n- [ ] Create an Xcode app project and verify installation on a physical iPhone
 - [ ] Measure performance on real supported Apple hardware
 - [ ] Investigate signing, packaging, and iOS platform constraints
 
