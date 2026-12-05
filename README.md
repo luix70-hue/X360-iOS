@@ -22,7 +22,7 @@ An iPhone 12 is a constrained target for this scale of emulation. Building the p
 
 - `Sources/X360Core/` — experimental emulator-core building blocks.
 - `Tests/X360CoreTests/` — automated tests.
-- `Documentation/ROADMAP.md` — staged development plan.
+- `Documentation/ROADMAP.md` — staged development plan.\n- `iOSApp/` — initial SwiftUI dashboard prototype (not yet an installable Xcode project).
 
 ## Build and test
 
