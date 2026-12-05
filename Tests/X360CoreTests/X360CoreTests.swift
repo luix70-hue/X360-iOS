@@ -32,4 +32,46 @@ final class X360CoreTests: XCTestCase {
         XCTAssertThrowsError(try memory.readUInt32(at: 1))
         XCTAssertThrowsError(try memory.writeByte(0xFF, at: -1))
     }
+
+    func testInterpreterExecutesAddiAndOri() throws {
+        var memory = GuestMemory(size: 16)
+        try memory.writeUInt32((14 << 26) | (3 << 21) | 7, at: 0)
+        try memory.writeUInt32((24 << 26) | (3 << 21) | (4 << 16) | 0x20, at: 4)
+
+        var state = PowerPCState()
+        var interpreter = PowerPCInterpreter()
+        try interpreter.step(state: &state, memory: &memory)
+        try interpreter.step(state: &state, memory: &memory)
+
+        XCTAssertEqual(state[register: 3], 7)
+        XCTAssertEqual(state[register: 4], 0x27)
+        XCTAssertEqual(state.programCounter, 8)
+    }
+
+    func testInterpreterStoresAndLoadsWord() throws {
+        var memory = GuestMemory(size: 64)
+        try memory.writeUInt32((14 << 26) | (3 << 21) | 0x1234, at: 0)
+        try memory.writeUInt32((36 << 26) | (3 << 21) | 16, at: 4)
+        try memory.writeUInt32((32 << 26) | (4 << 21) | 16, at: 8)
+
+        var state = PowerPCState()
+        var interpreter = PowerPCInterpreter()
+        for _ in 0..<3 {
+            try interpreter.step(state: &state, memory: &memory)
+        }
+
+        XCTAssertEqual(state[register: 4], 0x1234)
+        XCTAssertEqual(try memory.readUInt32(at: 16), 0x1234)
+        XCTAssertEqual(state.programCounter, 12)
+    }
+
+    func testUnsupportedInstructionDoesNotAdvanceProgramCounter() throws {
+        var memory = GuestMemory(size: 8)
+        try memory.writeUInt32(0, at: 0)
+        var state = PowerPCState()
+        var interpreter = PowerPCInterpreter()
+
+        XCTAssertThrowsError(try interpreter.step(state: &state, memory: &memory))
+        XCTAssertEqual(state.programCounter, 0)
+    }
 }
