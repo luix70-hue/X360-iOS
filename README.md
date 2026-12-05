@@ -1,1 +1,40 @@
 # X360-iOS
+
+**X360-iOS** is an experimental, open-source research project exploring the foundations required for an Xbox 360 emulator written in Swift.
+
+> **Status: very early prototype.** This repository does not currently boot the Xbox 360 system or run commercial games. The code is an educational starting point, not a usable emulator.
+
+## Current scope
+
+- A small Swift package that can be built and tested on supported Apple platforms.
+- An initial model of 64-bit PowerPC general-purpose registers and selected CPU state.
+- Bounds-checked guest memory with big-endian 32-bit reads and writes.
+- Unit tests for the initial state and memory helpers.
+
+## Important technical reality
+
+The Xbox 360 uses a custom multi-core Xenon CPU, a complex GPU, audio hardware, memory-mapped devices, and a substantial system software stack. A real emulator needs accurate CPU instruction execution, timing, graphics, audio, storage, and system services. None of those complete subsystems exist yet.
+
+An iPhone 12 is a constrained target for this scale of emulation. Building the project on GitHub does not by itself install or run an app on an iPhone; an iOS app build and signing workflow will be needed later.
+
+## Repository layout
+
+- `Sources/X360Core/` — experimental emulator-core building blocks.
+- `Tests/X360CoreTests/` — automated tests.
+- `Documentation/ROADMAP.md` — staged development plan.
+
+## Build and test
+
+With Swift 5.9 or newer:
+
+```sh
+swift test
+```
+
+## Legal and preservation notes
+
+This project does not include Xbox 360 firmware, copyrighted game data, keys, or proprietary SDK material. Use only software and system files you are legally permitted to use.
+
+## Next milestones
+
+See [the roadmap](Documentation/ROADMAP.md).
