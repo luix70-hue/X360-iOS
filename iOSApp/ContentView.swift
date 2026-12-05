@@ -6,17 +6,37 @@ private struct LibraryGame: Identifiable {
     let name: String
     let detail: String
     let symbol: String
-    let color: Color
-    let fileURL: URL?
+    let bookmarkData: Data?
+
+    var fileURL: URL? {
+        guard let bookmarkData else { return nil }
+        var stale = false
+        return try? URL(resolvingBookmarkData: bookmarkData, options: [], relativeTo: nil, bookmarkDataIsStale: &stale)
+    }
+}
+
+private enum LibraryStore {
+    private static let key = "x360.library.v1"
+
+    static func load() -> [LibraryGame] {
+        guard let data = UserDefaults.standard.data(forKey: key),
+              let games = try? JSONDecoder().decode([LibraryGame].self, from: data) else {
+            return [LibraryGame(name: "Mi biblioteca", detail: "Importa tus juegos para empezar", symbol: "gamecontroller.fill", bookmarkData: nil)]
+        }
+        return games
+    }
+
+    static func save(_ games: [LibraryGame]) {
+        guard let data = try? JSONEncoder().encode(games) else { return }
+        UserDefaults.standard.set(data, forKey: key)
+    }
 }
 
 struct ContentView: View {
     @State private var showBoot = true
     @State private var showImporter = false
     @State private var selectedID: UUID?
-    @State private var games: [LibraryGame] = [
-        LibraryGame(name: "Mi biblioteca", detail: "Importa tus juegos para empezar", symbol: "gamecontroller.fill", color: .green, fileURL: nil)
-    ]
+    @State private var games: [LibraryGame] = LibraryStore.load()
 
     private var selectedGame: LibraryGame? {
         games.first(where: { $0.id == selectedID }) ?? games.first
@@ -123,9 +143,9 @@ struct ContentView: View {
                             VStack(alignment: .leading, spacing: 10) {
                                 ZStack {
                                     RoundedRectangle(cornerRadius: 13).fill(
-                                        LinearGradient(colors: [game.color.opacity(0.35), Color.black.opacity(0.8)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                        LinearGradient(colors: [Color.green.opacity(0.35), Color.black.opacity(0.8)], startPoint: .topLeading, endPoint: .bottomTrailing)
                                     )
-                                    Image(systemName: game.symbol).font(.system(size: 35, weight: .light)).foregroundStyle(game.color)
+                                    Image(systemName: game.symbol).font(.system(size: 35, weight: .light)).foregroundStyle(.green)
                                 }
                                 .frame(width: 142, height: 100)
                                 Text(game.name).font(.system(size: 12, weight: .bold)).lineLimit(1)
