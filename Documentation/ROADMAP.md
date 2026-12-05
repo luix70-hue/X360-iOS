@@ -8,8 +8,8 @@
 
 ## Stage 2 — CPU research and execution
 - [ ] Document the Xbox 360 Xenon CPU architecture from reliable references
-- [ ] Add instruction decoding with focused unit tests
-- [ ] Implement a small, verified subset of PowerPC-derived instructions
+- [x] Add initial instruction decoding with focused unit tests
+- [x] Implement a starter subset (addi, addis, ori, lwz, stw); broader verification remains
 - [ ] Model the three-core / six-hardware-thread topology
 - [ ] Investigate VMX128 separately; do not assume standard AltiVec is identical
 
@@ -25,6 +25,6 @@
 
 ## Scope and limitations
 This repository is an experimental research project, not a working Xbox 360
-emulator. It currently contains foundational data structures only. It cannot
+emulator. It currently contains foundational data structures and a small, incomplete PowerPC instruction interpreter. It cannot
 boot the Xbox 360 dashboard or run commercial games. Compatibility, accuracy,
 and performance must be demonstrated by tests rather than assumed.
