@@ -1,0 +1,30 @@
+name: X360-iOS
+options:
+  bundleIdPrefix: com.luix70hue
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_CFBundleDisplayName: "X360 iOS"
+    INFOPLIST_KEY_LSApplicationCategoryType: "public.app-category.games"
+    CODE_SIGN_STYLE: Automatic
+targets:
+  X360-iOS:
+    type: application
+    platform: iOS
+    sources:
+      - path: iOSApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.luix70hue.x360ios
+        PRODUCT_NAME: X360-iOS
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark
