@@ -1,7 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-private struct LibraryGame: Identifiable {
+private struct LibraryGame: Identifiable, Codable {
     let id = UUID()
     let name: String
     let detail: String
@@ -227,15 +227,16 @@ struct ContentView: View {
             let ext = url.pathExtension.lowercased()
             let supported = ["iso", "xex", "god", "con", "live", "pirs"]
             let format = supported.contains(ext) ? ext.uppercased() : "FORMATO NO VERIFICADO"
+            let bookmark = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
             let game = LibraryGame(
                 name: url.deletingPathExtension().lastPathComponent,
                 detail: format,
                 symbol: "gamecontroller.fill",
-                color: .green,
-                fileURL: url
+                bookmarkData: bookmark
             )
             games.append(game)
             selectedID = game.id
         }
+        LibraryStore.save(games)
     }
 }
