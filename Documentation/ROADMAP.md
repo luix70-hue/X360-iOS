@@ -15,7 +15,7 @@
 
 ## Stage 3 — System components
 - [ ] Define the console memory map from documented sources
-- [ ] Add GPU command and audio subsystem interfaces
+- [x] Add metadata-only game-file inspection for ISO, XEX, GOD, CON, LIVE, and PIRS extensions (up to a configurable 400 GiB limit)\n- [ ] Add streaming/container validation; extension recognition alone does not prove a file is a valid game\n- [ ] Add GPU command and audio subsystem interfaces
 - [ ] Add guest exception, interrupt, and device models
 
 ## Stage 4 — iOS application
