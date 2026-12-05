@@ -8,7 +8,7 @@
 
 - A small Swift package that can be built and tested on supported Apple platforms.
 - An initial model of 64-bit PowerPC general-purpose registers and selected CPU state.
-- An experimental interpreter for a small instruction subset: `addi`, `addis`, `ori`, `lwz`, and `stw`.
+- An experimental interpreter for a small instruction subset: `addi`, `addis`, `ori`, `add`, `subf`, `or`, `lwz`, and `stw`.
 - Bounds-checked guest memory with big-endian 32-bit reads and writes.
 - Unit tests for the initial state and memory helpers.
 
