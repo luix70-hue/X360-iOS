@@ -57,6 +57,27 @@ public struct PowerPCInterpreter {
                 at: address
             )
 
+        case 31:
+            let thirdRegister = Int((instruction >> 11) & 0x1F)
+            let extendedOpcode = (instruction >> 1) & 0x3FF
+
+            switch extendedOpcode {
+            case 266: // add RT, RA, RB
+                state[register: firstRegister] =
+                    state[register: secondRegister] &+ state[register: thirdRegister]
+
+            case 40: // subf RT, RA, RB = RB - RA
+                state[register: firstRegister] =
+                    state[register: thirdRegister] &- state[register: secondRegister]
+
+            case 444: // or RA, RS, RB
+                state[register: secondRegister] =
+                    state[register: firstRegister] | state[register: thirdRegister]
+
+            default:
+                throw PowerPCInterpreterError.unsupportedInstruction(instruction)
+            }
+
         default:
             throw PowerPCInterpreterError.unsupportedInstruction(instruction)
         }
