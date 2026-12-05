@@ -74,4 +74,27 @@ final class X360CoreTests: XCTestCase {
         XCTAssertThrowsError(try interpreter.step(state: &state, memory: &memory))
         XCTAssertEqual(state.programCounter, 0)
     }
+
+    func testInterpreterExecutesRegisterArithmetic() throws {
+        var memory = GuestMemory(size: 32)
+        try memory.writeUInt32((14 << 26) | (3 << 21) | 9, at: 0)
+        try memory.writeUInt32((14 << 26) | (4 << 21) | 4, at: 4)
+        // add r5, r3, r4
+        try memory.writeUInt32((31 << 26) | (5 << 21) | (3 << 16) | (4 << 11) | (266 << 1), at: 8)
+        // subf r6, r3, r4 (r4 - r3)
+        try memory.writeUInt32((31 << 26) | (6 << 21) | (3 << 16) | (4 << 11) | (40 << 1), at: 12)
+        // or r7, r3, r4
+        try memory.writeUInt32((31 << 26) | (3 << 21) | (7 << 16) | (4 << 11) | (444 << 1), at: 16)
+
+        var state = PowerPCState()
+        var interpreter = PowerPCInterpreter()
+        for _ in 0..<5 {
+            try interpreter.step(state: &state, memory: &memory)
+        }
+
+        XCTAssertEqual(state[register: 5], 13)
+        XCTAssertEqual(state[register: 6], UInt64.max - 4)
+        XCTAssertEqual(state[register: 7], 13)
+        XCTAssertEqual(state.programCounter, 20)
+    }
 }
