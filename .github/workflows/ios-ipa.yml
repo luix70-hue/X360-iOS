@@ -1,0 +1,51 @@
+name: iOS IPA build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-unsigned-ipa:
+    runs-on: macos-14
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Build unsigned iOS archive
+        run: |
+          xcodebuild \
+            -project X360-iOS.xcodeproj \
+            -scheme X360-iOS \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/X360-iOS.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/X360-iOS.xcarchive/Products/Applications/X360-iOS.app build/ipa/Payload/
+          cd build/ipa
+          /usr/bin/zip -qry ../../X360-iOS-unsigned.ipa Payload
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: X360-iOS-unsigned-ipa
+          path: X360-iOS-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
