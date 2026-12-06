@@ -7,6 +7,7 @@ private struct LibraryGame: Identifiable, Codable {
     let detail: String
     let symbol: String
     let bookmarkData: Data?
+    let isContentPackage: Bool?
 
     var fileURL: URL? {
         guard let bookmarkData else { return nil }
@@ -170,6 +171,7 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 22) {
                     welcome
                     librarySection
+                    contentSection
                     selectedPanel
                     quickActions
                 }
@@ -213,11 +215,11 @@ struct ContentView: View {
             HStack {
                 Text("MIS JUEGOS").font(.system(size: 12, weight: .heavy, design: .monospaced)).tracking(2)
                 Spacer()
-                Text("\(games.count) ELEMENTOS").font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundStyle(.green)
+                Text("\(games.filter { $0.isContentPackage != true }.count) JUEGOS").font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundStyle(.green)
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
-                    ForEach(games) { game in
+                    ForEach(games.filter { $0.isContentPackage != true }) { game in
                         Button { selectedID = game.id } label: {
                             VStack(alignment: .leading, spacing: 10) {
                                 ZStack {
@@ -250,6 +252,39 @@ struct ContentView: View {
                     }.buttonStyle(.plain)
                 }
             }
+        }
+    }
+
+    private var contentSection: some View {
+        let packages = games.filter { $0.isContentPackage == true }
+        return VStack(alignment: .leading, spacing: 13) {
+            HStack {
+                Text("PAQUETES Y DLC").font(.system(size: 12, weight: .heavy, design: .monospaced)).tracking(2)
+                Spacer()
+                Text("\(packages.count) ARCHIVOS").font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundStyle(.green)
+            }
+            if packages.isEmpty {
+                Text("Importa paquetes .CON, .LIVE o .PIRS. Se mostrarán aquí separados de los juegos.")
+                    .font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
+            } else {
+                ForEach(packages) { package in
+                    Button { selectedID = package.id } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "shippingbox.fill").font(.system(size: 22)).foregroundStyle(.green)
+                                .frame(width: 46, height: 46).background(Color.green.opacity(0.12)).clipShape(RoundedRectangle(cornerRadius: 10))
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(package.name).font(.system(size: 12, weight: .bold)).lineLimit(1)
+                                Text(package.detail + " · Paquete sin verificar").font(.system(size: 9, design: .monospaced)).foregroundStyle(.white.opacity(0.5))
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.35))
+                        }
+                        .padding(10).background(selectedGame?.id == package.id ? Color.green.opacity(0.13) : Color.white.opacity(0.045)).clipShape(RoundedRectangle(cornerRadius: 13))
+                    }.buttonStyle(.plain)
+                }
+            }
+            Text("CON, LIVE y PIRS son contenedores: todavía no se puede confirmar si incluyen Origins, mapas, perfiles u otro contenido.")
+                .font(.system(size: 10)).foregroundStyle(.white.opacity(0.45))
         }
     }
 
@@ -310,8 +345,9 @@ struct ContentView: View {
             let game = LibraryGame(
                 name: url.deletingPathExtension().lastPathComponent,
                 detail: format,
-                symbol: "gamecontroller.fill",
-                bookmarkData: bookmark
+                symbol: ["con", "live", "pirs"].contains(ext) ? "shippingbox.fill" : "gamecontroller.fill",
+                bookmarkData: bookmark,
+                isContentPackage: ["con", "live", "pirs"].contains(ext)
             )
             games.append(game)
             selectedID = game.id
