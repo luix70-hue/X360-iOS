@@ -18,3 +18,13 @@ The Xbox 360 Xenon processor has platform-specific behavior and multiple hardwar
 2. Add behavior only with tests and documented assumptions.
 3. Keep platform-specific UI out of the emulator core.
 4. Never describe a placeholder as implemented hardware.
+
+## XenonProcessor
+
+`XenonProcessor` defines the documented three-core / six-hardware-thread
+shape: three cores, two hardware-thread contexts per core. Each stable
+`XenonThreadID` maps to its core and per-core thread index, and owns an
+independent starter `PowerPCState`.
+
+This is only a state/topology container. It does not implement thread
+scheduling, synchronization, shared caches, exceptions, or parallel execution.
