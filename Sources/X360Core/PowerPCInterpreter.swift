@@ -35,7 +35,31 @@ public struct PowerPCInterpreter {
             base &+ UInt64(bitPattern: Int64(displacement))
         }
 
+        func updateConditionField(_ field: Int, relation: UInt32) {
+            let shift = 28 - (field * 4)
+            let summaryOverflow: UInt32 = (state.exceptionRegister & 0x8000_0000) != 0 ? 1 : 0
+            let fieldValue = (relation | summaryOverflow) << shift
+            let mask = ~(UInt32(0xF) << shift)
+            state.conditionRegister = (state.conditionRegister & mask) | fieldValue
+        }
+
         switch opcode {
+        case 10, 11: // cmpli / cmpi (immediate compare)
+            let field = Int((instruction >> 23) & 0x7)
+            let is64Bit = (instruction & (1 << 21)) != 0
+            let lhs = state[register: ra]
+            let relation: UInt32
+            if opcode == 11 {
+                let rhs = Int64(immediate)
+                let lhsValue = is64Bit ? Int64(bitPattern: lhs) : Int64(Int32(truncatingIfNeeded: lhs))
+                relation = lhsValue < rhs ? 0x8 : (lhsValue > rhs ? 0x4 : 0x2)
+            } else {
+                let rhs = UInt64(UInt16(truncatingIfNeeded: instruction))
+                let lhsValue = is64Bit ? lhs : UInt64(UInt32(truncatingIfNeeded: lhs))
+                relation = lhsValue < rhs ? 0x8 : (lhsValue > rhs ? 0x4 : 0x2)
+            }
+            updateConditionField(field, relation: relation)
+
         case 7: // mulli RT, RA, SIMM (low 64-bit result)
             let product = Int64(bitPattern: baseRegister(ra)) &* Int64(immediate)
             state[register: rt] = UInt64(bitPattern: product)
@@ -153,6 +177,23 @@ public struct PowerPCInterpreter {
         case 31:
             let extendedOpcode = (instruction >> 1) & 0x3FF
             switch extendedOpcode {
+            case 0, 32: // cmp / cmpl (register compare)
+                let field = Int((instruction >> 23) & 0x7)
+                let is64Bit = (instruction & (1 << 21)) != 0
+                let lhs = state[register: ra]
+                let rhs = state[register: rb]
+                let relation: UInt32
+                if extendedOpcode == 0 {
+                    let lhsValue = is64Bit ? Int64(bitPattern: lhs) : Int64(Int32(truncatingIfNeeded: lhs))
+                    let rhsValue = is64Bit ? Int64(bitPattern: rhs) : Int64(Int32(truncatingIfNeeded: rhs))
+                    relation = lhsValue < rhsValue ? 0x8 : (lhsValue > rhsValue ? 0x4 : 0x2)
+                } else {
+                    let lhsValue = is64Bit ? lhs : UInt64(UInt32(truncatingIfNeeded: lhs))
+                    let rhsValue = is64Bit ? rhs : UInt64(UInt32(truncatingIfNeeded: rhs))
+                    relation = lhsValue < rhsValue ? 0x8 : (lhsValue > rhsValue ? 0x4 : 0x2)
+                }
+                updateConditionField(field, relation: relation)
+
             case 10, 8: // addc / subfc
                 let lhs = state[register: ra]
                 let rhs = state[register: rb]
