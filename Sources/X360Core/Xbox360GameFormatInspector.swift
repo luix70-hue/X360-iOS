@@ -34,6 +34,7 @@ public enum Xbox360GameFormatInspector {
                 return Xbox360GameInspection(format: .xex, isRecognized: true, detail: "XEX · cabecera XEX2 detectada")
             }
 
+            try? handle.seek(toOffset: 0)
             if let magic = try? handle.read(upToCount: 4), magic == Data("CON ".utf8) ||
                 magic == Data("LIVE".utf8) || magic == Data("PIRS".utf8) {
                 return Xbox360GameInspection(format: .stfs, isRecognized: true, detail: "STFS · contenedor Xbox detectado")
