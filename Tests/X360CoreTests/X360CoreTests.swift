@@ -136,4 +136,37 @@ final class X360CoreTests: XCTestCase {
         XCTAssertEqual(state[register: 7], 13)
         XCTAssertEqual(state.programCounter, 20)
     }
+    func testInterpreterExecutesImmediateArithmeticAndLogicalInstructions() throws {
+        var memory = GuestMemory(size: 64)
+        // addi r3, r0, 0x1234
+        try memory.writeUInt32((14 << 26) | (3 << 21) | 0x1234, at: 0)
+        // mulli r4, r3, -2
+        try memory.writeUInt32((7 << 26) | (4 << 21) | (3 << 16) | 0xFFFE, at: 4)
+        // oris r5, r3, 1
+        try memory.writeUInt32((25 << 26) | (3 << 21) | (5 << 16) | 1, at: 8)
+        // xori r6, r5, 0x34
+        try memory.writeUInt32((26 << 26) | (5 << 21) | (6 << 16) | 0x34, at: 12)
+        // andi. r7, r6, 0xFF
+        try memory.writeUInt32((28 << 26) | (6 << 21) | (7 << 16) | 0xFF, at: 16)
+        // addic r8, r7, -1
+        try memory.writeUInt32((12 << 26) | (8 << 21) | (7 << 16) | 0xFFFF, at: 20)
+        // addic. r9, r7, 5
+        try memory.writeUInt32((13 << 26) | (9 << 21) | (7 << 16) | 5, at: 24)
+
+        var state = PowerPCState()
+        var interpreter = PowerPCInterpreter()
+        for _ in 0..<7 {
+            try interpreter.step(state: &state, memory: &memory)
+        }
+
+        XCTAssertEqual(state[register: 4], UInt64.max - 0x2467)
+        XCTAssertEqual(state[register: 5], 0x1_1234)
+        XCTAssertEqual(state[register: 6], 0x1_1200)
+        XCTAssertEqual(state[register: 7], 0)
+        XCTAssertEqual(state[register: 8], UInt64.max)
+        XCTAssertEqual(state[register: 9], 5)
+        XCTAssertEqual(state.conditionRegister >> 28, 0x4)
+        XCTAssertEqual(state.programCounter, 28)
+    }
+
 }
