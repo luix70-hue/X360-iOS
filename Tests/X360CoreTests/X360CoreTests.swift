@@ -169,6 +169,31 @@ final class X360CoreTests: XCTestCase {
         XCTAssertEqual(state.programCounter, 28)
     }
 
+    func testRegisterLogicalOperationsAndRecordBit() throws {
+        var memory = GuestMemory(size: 32)
+        // xor r5, r3, r4; and. r6, r3, r4; nor r7, r3, r4; eqv r8, r3, r4
+        try memory.writeUInt32((31 << 26) | (3 << 21) | (5 << 16) | (4 << 11) | (316 << 1), at: 0)
+        try memory.writeUInt32((31 << 26) | (3 << 21) | (6 << 16) | (4 << 11) | (28 << 1) | 1, at: 4)
+        try memory.writeUInt32((31 << 26) | (3 << 21) | (7 << 16) | (4 << 11) | (124 << 1), at: 8)
+        try memory.writeUInt32((31 << 26) | (3 << 21) | (8 << 16) | (4 << 11) | (284 << 1), at: 12)
+
+        var state = PowerPCState()
+        state[register: 3] = 0xF0
+        state[register: 4] = 0x0F
+        state.exceptionRegister = 0x8000_0000
+        var interpreter = PowerPCInterpreter()
+        for _ in 0..<4 {
+            try interpreter.step(state: &state, memory: &memory)
+        }
+
+        XCTAssertEqual(state[register: 5], 0xFF)
+        XCTAssertEqual(state[register: 6], 0)
+        XCTAssertEqual(state[register: 7], UInt64.max - 0xFF)
+        XCTAssertEqual(state[register: 8], UInt64.max - 0xFF)
+        XCTAssertEqual(state.conditionRegister >> 28, 0x3) // EQ + XER.SO
+        XCTAssertEqual(state.programCounter, 16)
+    }
+
     func testAddicUpdatesXERCarryAndAddicDotUpdatesCR0() throws {
         var memory = GuestMemory(size: 8)
         // addic. r4, r3, 1: 0xFFFF...FFFF + 1 = 0, with carry.
