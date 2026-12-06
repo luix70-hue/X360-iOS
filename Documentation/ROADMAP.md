@@ -20,6 +20,7 @@
 ## Stage 3 — System components
 - [ ] Define the console memory map from documented sources
 - [x] Add metadata-only game-file inspection for ISO, XEX, GOD, CON, LIVE, and PIRS extensions (up to a configurable 400 GiB limit)\n- [x] Separate CON/LIVE/PIRS package files from standalone games in the iOS library (container contents remain unverified)
+- [x] Recognize Xbox 360 content directory markers for DLC (00000002), title updates (000B0000), and saved games (00000001), and capture the adjacent title ID when present
 - [ ] Parse STFS package metadata and identify title/content IDs without bypassing signature or license checks
 - [ ] Add streaming/container validation; extension recognition alone does not prove a file is a valid game\n- [ ] Add GPU command and audio subsystem interfaces
 - [ ] Add guest exception, interrupt, and device models
