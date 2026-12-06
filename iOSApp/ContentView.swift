@@ -8,7 +8,7 @@ private struct LibraryGame: Identifiable, Codable {
     let symbol: String
     let bookmarkData: Data?
     let isContentPackage: Bool?
-    let parentGameID: UUID? = nil
+    var parentGameID: UUID? = nil
 
     var fileURL: URL? {
         guard let bookmarkData else { return nil }
@@ -301,7 +301,7 @@ struct ContentView: View {
                                 .frame(width: 46, height: 46).background(Color.green.opacity(0.12)).clipShape(RoundedRectangle(cornerRadius: 10))
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(package.name).font(.system(size: 12, weight: .bold)).lineLimit(1)
-                                Text(package.detail + " · Paquete sin verificar").font(.system(size: 9, design: .monospaced)).foregroundStyle(.white.opacity(0.5))
+                                Text(package.detail + (package.parentGameID.flatMap { id in games.first(where: { $0.id == id })?.name }.map { " · Para \($0)" } ?? " · Paquete sin verificar")).font(.system(size: 9, design: .monospaced)).foregroundStyle(.white.opacity(0.5))
                             }
                             Spacer()
                             Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.35))
@@ -364,12 +364,12 @@ struct ContentView: View {
         NavigationView {
             List {
                 Section("Biblioteca") {
-                    LabeledContent("Juego", value: selectedGame?.name ?? "Ninguno")
-                    LabeledContent("Formato", value: selectedGame?.detail ?? "Sin datos")
+                    HStack { Text("Juego"); Spacer(); Text(selectedGame?.name ?? "Ninguno").foregroundStyle(.secondary) }
+                    HStack { Text("Formato"); Spacer(); Text(selectedGame?.detail ?? "Sin datos").foregroundStyle(.secondary) }
                 }
                 Section("Emulación") {
-                    LabeledContent("Estado", value: "No disponible todavía")
-                    LabeledContent("Compatibilidad", value: "En desarrollo")
+                    HStack { Text("Estado"); Spacer(); Text("No disponible todavía").foregroundStyle(.secondary) }
+                    HStack { Text("Compatibilidad"); Spacer(); Text("En desarrollo").foregroundStyle(.secondary) }
                 }
                 Section {
                     Text("Estos ajustes muestran el estado del proyecto; todavía no modifican la ejecución de juegos.")
