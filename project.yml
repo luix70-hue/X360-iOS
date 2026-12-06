@@ -19,6 +19,7 @@ targets:
     platform: iOS
     sources:
       - path: iOSApp
+      - path: Sources/X360Core
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.luix70hue.x360ios
