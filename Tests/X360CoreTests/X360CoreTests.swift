@@ -30,7 +30,6 @@ final class X360CoreTests: XCTestCase {
         XCTAssertEqual((state.conditionRegister >> 20) & 0xF, 0x9) // CR2: LT + SO
         XCTAssertEqual((state.conditionRegister >> 16) & 0xF, 0x5) // CR3: GT + SO
         XCTAssertEqual((state.conditionRegister >> 24) & 0xF, 0x3) // CR1: EQ + SO
-        XCTAssertEqual((state.conditionRegister >> 12) & 0xF, 0x5) // CR3 remains intact
         XCTAssertEqual((state.conditionRegister >> 12) & 0xF, 0x9) // CR4: LT + SO
         XCTAssertEqual(state.programCounter, 16)
     }
