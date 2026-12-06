@@ -13,7 +13,7 @@ final class Xbox360LoadPlanTests: XCTestCase {
         try Data(bytes).write(to: url)
 
         let plan = try Xbox360LoadPlan.prepare(url: url)
-        XCTAssertEqual(plan.format, .executableXEX)
+        XCTAssertEqual(plan.format, .xex)
         XCTAssertNotNil(plan.xexHeader)
         XCTAssertEqual(plan.blocker, .xexImageTransformationRequired)
         XCTAssertFalse(plan.canExecute)
