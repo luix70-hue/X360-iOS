@@ -61,7 +61,7 @@ struct ContentView: View {
         .preferredColorScheme(.dark)
         .fileImporter(
             isPresented: $showImporter,
-            allowedContentTypes: [.item],
+            allowedContentTypes: [.item, .folder],
             allowsMultipleSelection: true,
             onCompletion: importFiles
         )
@@ -340,14 +340,24 @@ struct ContentView: View {
             defer { if access { url.stopAccessingSecurityScopedResource() } }
             let ext = url.pathExtension.lowercased()
             let supported = ["iso", "xex", "god", "con", "live", "pirs"]
-            let format = supported.contains(ext) ? ext.uppercased() : "FORMATO NO VERIFICADO"
+            let pathInfo = Xbox360ContentDirectoryScanner.inspect(path: url.path)
+            let format: String
+            if let pathInfo {
+                switch pathInfo.kind {
+                case .downloadableContent: format = "DLC · 00000002"
+                case .titleUpdate: format = "TITLE UPDATE · 000B0000"
+                case .savedGame: format = "PARTIDA · 00000001"
+                }
+            } else {
+                format = supported.contains(ext) ? ext.uppercased() : "FORMATO NO VERIFICADO"
+            }
             let bookmark = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
             let game = LibraryGame(
                 name: url.deletingPathExtension().lastPathComponent,
                 detail: format,
-                symbol: ["con", "live", "pirs"].contains(ext) ? "shippingbox.fill" : "gamecontroller.fill",
+                symbol: (["con", "live", "pirs"].contains(ext) || pathInfo != nil) ? "shippingbox.fill" : "gamecontroller.fill",
                 bookmarkData: bookmark,
-                isContentPackage: ["con", "live", "pirs"].contains(ext)
+                isContentPackage: ["con", "live", "pirs"].contains(ext) || pathInfo?.kind == .downloadableContent || pathInfo?.kind == .titleUpdate
             )
             games.append(game)
             selectedID = game.id
