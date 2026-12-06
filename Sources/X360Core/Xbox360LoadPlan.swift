@@ -29,28 +29,28 @@ public struct Xbox360LoadPlan: Equatable {
                 parsedHeader = try XEX2Header.parse(fileURL: url)
             }
             return Xbox360LoadPlan(
-                format: .executableXEX,
+                format: .xex,
                 inspection: inspection,
                 xexHeader: parsedHeader,
                 blocker: .xexImageTransformationRequired
             )
         case .iso:
             return Xbox360LoadPlan(
-                format: .discImageISO,
+                format: .iso,
                 inspection: inspection,
                 xexHeader: nil,
                 blocker: .isoFilesystemAndExecutableDiscoveryRequired
             )
         case .god:
             return Xbox360LoadPlan(
-                format: .gamesOnDemand,
+                format: .god,
                 inspection: inspection,
                 xexHeader: nil,
-                blocker: .gamesOnDemandSegmentIndexRequired
+                blocker: .godSegmentIndexRequired
             )
         case .stfs:
             return Xbox360LoadPlan(
-                format: inspection?.format ?? .unknown,
+                format: .stfs,
                 inspection: inspection,
                 xexHeader: nil,
                 blocker: .stfsMetadataAndTrustValidationRequired
