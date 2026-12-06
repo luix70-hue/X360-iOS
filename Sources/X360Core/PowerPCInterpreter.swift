@@ -120,14 +120,20 @@ public struct PowerPCInterpreter {
             let result = state[register: rt] & UInt64(instruction & 0xFFFF)
             state[register: ra] = result
             let signedResult = Int64(bitPattern: result)
-            let cr0: UInt32 = signedResult < 0 ? 0x8000_0000 : (result == 0 ? 0x2000_0000 : 0x4000_0000)
+            var cr0: UInt32 = signedResult < 0 ? 0x8000_0000 : (result == 0 ? 0x2000_0000 : 0x4000_0000)
+            if (state.exceptionRegister & 0x8000_0000) != 0 {
+                cr0 |= 0x1000_0000
+            }
             state.conditionRegister = (state.conditionRegister & 0x0FFF_FFFF) | cr0
 
         case 29: // andis. RA, RS, UIMM
             let result = state[register: rt] & (UInt64(instruction & 0xFFFF) << 16)
             state[register: ra] = result
             let signedResult = Int64(bitPattern: result)
-            let cr0: UInt32 = signedResult < 0 ? 0x8000_0000 : (result == 0 ? 0x2000_0000 : 0x4000_0000)
+            var cr0: UInt32 = signedResult < 0 ? 0x8000_0000 : (result == 0 ? 0x2000_0000 : 0x4000_0000)
+            if (state.exceptionRegister & 0x8000_0000) != 0 {
+                cr0 |= 0x1000_0000
+            }
             state.conditionRegister = (state.conditionRegister & 0x0FFF_FFFF) | cr0
 
         case 32: // lwz RT, D(RA)
@@ -155,6 +161,26 @@ public struct PowerPCInterpreter {
 
             case 444: // or RA, RS, RB
                 state[register: ra] = state[register: rt] | state[register: rb]
+
+            case 316, 28, 124, 284: // xor, and, nor, eqv
+                let lhs = state[register: rt]
+                let rhs = state[register: rb]
+                let result: UInt64
+                switch extendedOpcode {
+                case 316: result = lhs ^ rhs
+                case 28: result = lhs & rhs
+                case 124: result = ~(lhs | rhs)
+                default: result = ~(lhs ^ rhs) // eqv
+                }
+                state[register: ra] = result
+                if (instruction & 1) != 0 {
+                    let signedResult = Int64(bitPattern: result)
+                    var cr0: UInt32 = signedResult < 0 ? 0x8000_0000 : (result == 0 ? 0x2000_0000 : 0x4000_0000)
+                    if (state.exceptionRegister & 0x8000_0000) != 0 {
+                        cr0 |= 0x1000_0000
+                    }
+                    state.conditionRegister = (state.conditionRegister & 0x0FFF_FFFF) | cr0
+                }
 
             case 339: // mfspr RT, SPR (support LR and CTR)
                 let spr = Int(((instruction >> 16) & 0x1F) << 5 | ((instruction >> 11) & 0x1F))
