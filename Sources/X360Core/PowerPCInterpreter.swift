@@ -197,14 +197,31 @@ public struct PowerPCInterpreter {
                     state.conditionRegister = (state.conditionRegister & 0x0FFF_FFFF) | cr0
                 }
 
-            case 266: // add RT, RA, RB
-                state[register: rt] = state[register: ra] &+ state[register: rb]
+            case 266, 40: // add / subf (optional record bit)
+                let result = extendedOpcode == 266
+                    ? state[register: ra] &+ state[register: rb]
+                    : state[register: rb] &- state[register: ra]
+                state[register: rt] = result
+                if (instruction & 1) != 0 {
+                    let signedResult = Int64(bitPattern: result)
+                    var cr0: UInt32 = signedResult < 0 ? 0x8000_0000 : (result == 0 ? 0x2000_0000 : 0x4000_0000)
+                    if (state.exceptionRegister & 0x8000_0000) != 0 {
+                        cr0 |= 0x1000_0000
+                    }
+                    state.conditionRegister = (state.conditionRegister & 0x0FFF_FFFF) | cr0
+                }
 
-            case 40: // subf RT, RA, RB = RB - RA
-                state[register: rt] = state[register: rb] &- state[register: ra]
-
-            case 444: // or RA, RS, RB
-                state[register: ra] = state[register: rt] | state[register: rb]
+            case 444: // or RA, RS, RB (optional record bit)
+                let result = state[register: rt] | state[register: rb]
+                state[register: ra] = result
+                if (instruction & 1) != 0 {
+                    let signedResult = Int64(bitPattern: result)
+                    var cr0: UInt32 = signedResult < 0 ? 0x8000_0000 : (result == 0 ? 0x2000_0000 : 0x4000_0000)
+                    if (state.exceptionRegister & 0x8000_0000) != 0 {
+                        cr0 |= 0x1000_0000
+                    }
+                    state.conditionRegister = (state.conditionRegister & 0x0FFF_FFFF) | cr0
+                }
 
             case 316, 28, 124, 284: // xor, and, nor, eqv
                 let lhs = state[register: rt]
