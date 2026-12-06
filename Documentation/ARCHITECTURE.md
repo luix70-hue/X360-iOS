@@ -28,3 +28,17 @@ independent starter `PowerPCState`.
 
 This is only a state/topology container. It does not implement thread
 scheduling, synchronization, shared caches, exceptions, or parallel execution.
+
+
+## Multi-format load preparation
+
+`Xbox360GameFormatInspector` identifies candidate XEX2, ISO-9660, STFS and
+Games on Demand directory signatures. `XEX2Header` can read the fixed header
+and bounded optional-header table directly from a file without loading the
+whole executable into RAM. `Xbox360LoadPlan` connects format inspection to
+explicit next-step blockers so detection is not mistaken for a bootable game.
+
+The XEX2 parser currently exposes fixed fields and selected optional headers;
+it does not implement security-info validation, image decompression, PE image
+mapping, imports, relocations, or kernel startup. ISO filesystem traversal,
+GOD segment assembly, and STFS metadata/trust validation remain future work.
