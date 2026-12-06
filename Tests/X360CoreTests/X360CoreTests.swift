@@ -169,6 +169,29 @@ final class X360CoreTests: XCTestCase {
         XCTAssertEqual(state.programCounter, 28)
     }
 
+    func testAddcAndSubfcUpdateXERCarry() throws {
+        var memory = GuestMemory(size: 16)
+        // addc r5, r3, r4; subfc r6, r3, r4
+        try memory.writeUInt32((31 << 26) | (5 << 21) | (3 << 16) | (4 << 11) | (10 << 1), at: 0)
+        try memory.writeUInt32((31 << 26) | (6 << 21) | (3 << 16) | (4 << 11) | (8 << 1), at: 4)
+
+        var state = PowerPCState()
+        state[register: 3] = UInt64.max
+        state[register: 4] = 1
+        var interpreter = PowerPCInterpreter()
+        try interpreter.step(state: &state, memory: &memory)
+
+        XCTAssertEqual(state[register: 5], 0)
+        XCTAssertTrue(state.carry)
+
+        state[register: 3] = 2
+        state[register: 4] = 5
+        try interpreter.step(state: &state, memory: &memory)
+        XCTAssertEqual(state[register: 6], 3)
+        XCTAssertTrue(state.carry) // RB >= RA means no unsigned borrow
+        XCTAssertEqual(state.programCounter, 8)
+    }
+
     func testRegisterLogicalOperationsAndRecordBit() throws {
         var memory = GuestMemory(size: 32)
         // xor r5, r3, r4; and. r6, r3, r4; nor r7, r3, r4; eqv r8, r3, r4
