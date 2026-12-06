@@ -40,17 +40,20 @@ public struct PowerPCInterpreter {
             let product = Int64(bitPattern: baseRegister(ra)) &* Int64(immediate)
             state[register: rt] = UInt64(bitPattern: product)
 
-        case 12: // addic RT, RA, SIMM
+        case 12, 13: // addic / addic. RT, RA, SIMM
             let addend = UInt64(bitPattern: Int64(immediate))
-            state[register: rt] = baseRegister(ra) &+ addend
-
-        case 13: // addic. RT, RA, SIMM; also update CR0
-            let addend = UInt64(bitPattern: Int64(immediate))
-            let result = baseRegister(ra) &+ addend
+            let (result, overflow) = baseRegister(ra).addingReportingOverflow(addend)
             state[register: rt] = result
-            let signedResult = Int64(bitPattern: result)
-            let cr0: UInt32 = signedResult < 0 ? 0x8000_0000 : (result == 0 ? 0x2000_0000 : 0x4000_0000)
-            state.conditionRegister = (state.conditionRegister & 0x0FFF_FFFF) | cr0
+            state.carry = overflow
+
+            if opcode == 13 {
+                let signedResult = Int64(bitPattern: result)
+                var cr0: UInt32 = signedResult < 0 ? 0x8000_0000 : (result == 0 ? 0x2000_0000 : 0x4000_0000)
+                if (state.exceptionRegister & 0x8000_0000) != 0 {
+                    cr0 |= 0x1000_0000
+                }
+                state.conditionRegister = (state.conditionRegister & 0x0FFF_FFFF) | cr0
+            }
 
         case 14: // addi RT, RA, SIMM
             state[register: rt] = baseRegister(ra) &+ UInt64(bitPattern: Int64(immediate))
