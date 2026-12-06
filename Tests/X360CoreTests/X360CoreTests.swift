@@ -249,4 +249,41 @@ final class X360CoreTests: XCTestCase {
         XCTAssertFalse(state.carry)
     }
 
+
+    func testCarryInArithmeticInstructions() throws {
+        var memory = GuestMemory(size: 32)
+        // adde r6, r3, r4; subfe r7, r3, r4; addze r8, r3; subfze r9, r3
+        try memory.writeUInt32((31 << 26) | (6 << 21) | (3 << 16) | (4 << 11) | (138 << 1), at: 0)
+        try memory.writeUInt32((31 << 26) | (7 << 21) | (3 << 16) | (4 << 11) | (136 << 1), at: 4)
+        try memory.writeUInt32((31 << 26) | (8 << 21) | (3 << 16) | (202 << 1), at: 8)
+        try memory.writeUInt32((31 << 26) | (9 << 21) | (3 << 16) | (200 << 1), at: 12)
+
+        var state = PowerPCState()
+        state[register: 3] = 2
+        state[register: 4] = 5
+        state.carry = true
+        var interpreter = PowerPCInterpreter()
+
+        try interpreter.step(state: &state, memory: &memory)
+        XCTAssertEqual(state[register: 6], 8) // 2 + 5 + CA
+        XCTAssertFalse(state.carry)
+
+        state.carry = true
+        try interpreter.step(state: &state, memory: &memory)
+        XCTAssertEqual(state[register: 7], 4) // 5 - 2 - (1 - CA)
+        XCTAssertTrue(state.carry)
+
+        state.carry = true
+        try interpreter.step(state: &state, memory: &memory)
+        XCTAssertEqual(state[register: 8], 3) // 2 + CA
+        XCTAssertFalse(state.carry)
+
+        state.carry = true
+        try interpreter.step(state: &state, memory: &memory)
+        XCTAssertEqual(state[register: 9], UInt64.max) // 0 - 2 - (1 - CA)
+        XCTAssertFalse(state.carry)
+        XCTAssertEqual(state.programCounter, 16)
+    }
+
+
 }
