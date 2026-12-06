@@ -314,4 +314,34 @@ final class X360CoreTests: XCTestCase {
     }
 
 
+    func testXenonTopologyHasThreeCoresAndSixIndependentThreadStates() {
+        var processor = XenonProcessor()
+
+        XCTAssertEqual(XenonProcessor.coreCount, 3)
+        XCTAssertEqual(XenonProcessor.hardwareThreadsPerCore, 2)
+        XCTAssertEqual(XenonProcessor.hardwareThreadCount, 6)
+        XCTAssertEqual(XenonThreadID.allCases.count, 6)
+
+        for id in XenonThreadID.allCases {
+            XCTAssertEqual(id.coreIndex, id.rawValue / 2)
+            XCTAssertEqual(id.hardwareThreadIndex, id.rawValue % 2)
+        }
+
+        var first = processor[thread: .core0Thread0]
+        first[register: 3] = 0x1234
+        first.programCounter = 0x1000
+        processor[thread: .core0Thread0] = first
+
+        var second = processor[thread: .core0Thread1]
+        second[register: 3] = 0x5678
+        second.programCounter = 0x2000
+        processor[thread: .core0Thread1] = second
+
+        XCTAssertEqual(processor[thread: .core0Thread0][register: 3], 0x1234)
+        XCTAssertEqual(processor[thread: .core0Thread0].programCounter, 0x1000)
+        XCTAssertEqual(processor[thread: .core0Thread1][register: 3], 0x5678)
+        XCTAssertEqual(processor[thread: .core0Thread1].programCounter, 0x2000)
+        XCTAssertEqual(processor[thread: .core1Thread0], PowerPCState())
+    }
+
 }
