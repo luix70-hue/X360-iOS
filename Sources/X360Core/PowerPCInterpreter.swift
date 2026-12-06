@@ -177,6 +177,26 @@ public struct PowerPCInterpreter {
                     state.conditionRegister = (state.conditionRegister & 0x0FFF_FFFF) | cr0
                 }
 
+            case 138, 136, 202, 200: // adde, subfe, addze, subfze
+                let lhs = state[register: ra]
+                let usesSecondOperand = extendedOpcode == 138 || extendedOpcode == 136
+                let isSubtract = extendedOpcode == 136 || extendedOpcode == 200
+                let rhs = usesSecondOperand ? state[register: rb] : 0
+                let firstOperand = isSubtract ? ~lhs : lhs
+                let carryIn: UInt64 = state.carry ? 1 : 0
+                let (partial, overflow1) = rhs.addingReportingOverflow(firstOperand)
+                let (result, overflow2) = partial.addingReportingOverflow(carryIn)
+                state[register: rt] = result
+                state.carry = overflow1 || overflow2
+                if (instruction & 1) != 0 {
+                    let signedResult = Int64(bitPattern: result)
+                    var cr0: UInt32 = signedResult < 0 ? 0x8000_0000 : (result == 0 ? 0x2000_0000 : 0x4000_0000)
+                    if (state.exceptionRegister & 0x8000_0000) != 0 {
+                        cr0 |= 0x1000_0000
+                    }
+                    state.conditionRegister = (state.conditionRegister & 0x0FFF_FFFF) | cr0
+                }
+
             case 266: // add RT, RA, RB
                 state[register: rt] = state[register: ra] &+ state[register: rb]
 
