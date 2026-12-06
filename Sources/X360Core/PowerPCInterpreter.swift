@@ -36,6 +36,22 @@ public struct PowerPCInterpreter {
         }
 
         switch opcode {
+        case 7: // mulli RT, RA, SIMM (low 64-bit result)
+            let product = Int64(bitPattern: baseRegister(ra)) &* Int64(immediate)
+            state[register: rt] = UInt64(bitPattern: product)
+
+        case 12: // addic RT, RA, SIMM
+            let addend = UInt64(bitPattern: Int64(immediate))
+            state[register: rt] = baseRegister(ra) &+ addend
+
+        case 13: // addic. RT, RA, SIMM; also update CR0
+            let addend = UInt64(bitPattern: Int64(immediate))
+            let result = baseRegister(ra) &+ addend
+            state[register: rt] = result
+            let signedResult = Int64(bitPattern: result)
+            let cr0: UInt32 = signedResult < 0 ? 0x8000_0000 : (result == 0 ? 0x2000_0000 : 0x4000_0000)
+            state.conditionRegister = (state.conditionRegister & 0x0FFF_FFFF) | cr0
+
         case 14: // addi RT, RA, SIMM
             state[register: rt] = baseRegister(ra) &+ UInt64(bitPattern: Int64(immediate))
 
@@ -87,6 +103,29 @@ public struct PowerPCInterpreter {
 
         case 24: // ori RA, RS, UIMM
             state[register: ra] = state[register: rt] | UInt64(instruction & 0xFFFF)
+
+        case 25: // oris RA, RS, UIMM
+            state[register: ra] = state[register: rt] | (UInt64(instruction & 0xFFFF) << 16)
+
+        case 26: // xori RA, RS, UIMM
+            state[register: ra] = state[register: rt] ^ UInt64(instruction & 0xFFFF)
+
+        case 27: // xoris RA, RS, UIMM
+            state[register: ra] = state[register: rt] ^ (UInt64(instruction & 0xFFFF) << 16)
+
+        case 28: // andi. RA, RS, UIMM; update CR0
+            let result = state[register: rt] & UInt64(instruction & 0xFFFF)
+            state[register: ra] = result
+            let signedResult = Int64(bitPattern: result)
+            let cr0: UInt32 = signedResult < 0 ? 0x8000_0000 : (result == 0 ? 0x2000_0000 : 0x4000_0000)
+            state.conditionRegister = (state.conditionRegister & 0x0FFF_FFFF) | cr0
+
+        case 29: // andis. RA, RS, UIMM
+            let result = state[register: rt] & (UInt64(instruction & 0xFFFF) << 16)
+            state[register: ra] = result
+            let signedResult = Int64(bitPattern: result)
+            let cr0: UInt32 = signedResult < 0 ? 0x8000_0000 : (result == 0 ? 0x2000_0000 : 0x4000_0000)
+            state.conditionRegister = (state.conditionRegister & 0x0FFF_FFFF) | cr0
 
         case 32: // lwz RT, D(RA)
             let addressValue = effectiveAddress(base: baseRegister(ra), displacement: immediate)
