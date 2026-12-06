@@ -2,6 +2,39 @@ import XCTest
 @testable import X360Core
 
 final class X360CoreTests: XCTestCase {
+    func testInterpreterExecutesSignedAndUnsignedCompareInstructions() throws {
+        var memory = GuestMemory(size: 32)
+        // cmpi cr2, 1, r3, -1 (signed 64-bit): r3 is less than -1.
+        try memory.writeUInt32((11 << 26) | (2 << 23) | (1 << 21) | (3 << 16) | 0xFFFF, at: 0)
+        // cmpl cr3, 1, r4, 1 (unsigned 64-bit): r4 is greater than 1.
+        try memory.writeUInt32((10 << 26) | (3 << 23) | (1 << 21) | (4 << 16) | 1, at: 4)
+        // cmp cr1, 1, r5, r6 (signed 64-bit): equal.
+        try memory.writeUInt32((31 << 26) | (1 << 23) | (1 << 21) | (5 << 16) | (6 << 11), at: 8)
+        // cmpl cr4, 1, r7, r8 (unsigned 64-bit): r7 is less.
+        try memory.writeUInt32((31 << 26) | (4 << 23) | (1 << 21) | (7 << 16) | (8 << 11) | (32 << 1), at: 12)
+
+        var state = PowerPCState()
+        state[register: 3] = UInt64(bitPattern: -5)
+        state[register: 4] = UInt64.max
+        state[register: 5] = 42
+        state[register: 6] = 42
+        state[register: 7] = 1
+        state[register: 8] = 2
+        state.exceptionRegister = 0x8000_0000
+        var interpreter = PowerPCInterpreter()
+
+        for _ in 0..<4 {
+            try interpreter.step(state: &state, memory: &memory)
+        }
+
+        XCTAssertEqual((state.conditionRegister >> 20) & 0xF, 0x9) // CR2: LT + SO
+        XCTAssertEqual((state.conditionRegister >> 16) & 0xF, 0x5) // CR3: GT + SO
+        XCTAssertEqual((state.conditionRegister >> 24) & 0xF, 0x3) // CR1: EQ + SO
+        XCTAssertEqual((state.conditionRegister >> 12) & 0xF, 0x5) // CR3 remains intact
+        XCTAssertEqual((state.conditionRegister >> 12) & 0xF, 0x9) // CR4: LT + SO
+        XCTAssertEqual(state.programCounter, 16)
+    }
+
     func testPowerPCStateStartsWithZeroedRegisters() {
         let state = PowerPCState(programCounter: 0x1000)
 
