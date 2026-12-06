@@ -286,4 +286,32 @@ final class X360CoreTests: XCTestCase {
     }
 
 
+
+    func testAddSubfAndOrRecordBitUpdatesCR0() throws {
+        var memory = GuestMemory(size: 16)
+        // add. r5,r3,r4; subf. r6,r3,r4; or. r7,r3,r4
+        try memory.writeUInt32((31 << 26) | (5 << 21) | (3 << 16) | (4 << 11) | (266 << 1) | 1, at: 0)
+        try memory.writeUInt32((31 << 26) | (6 << 21) | (3 << 16) | (4 << 11) | (40 << 1) | 1, at: 4)
+        try memory.writeUInt32((31 << 26) | (3 << 21) | (7 << 16) | (4 << 11) | (444 << 1) | 1, at: 8)
+
+        var state = PowerPCState()
+        state[register: 3] = 2
+        state[register: 4] = 5
+        state.exceptionRegister = 0x8000_0000 // XER.SO
+        var interpreter = PowerPCInterpreter()
+
+        try interpreter.step(state: &state, memory: &memory)
+        XCTAssertEqual(state[register: 5], 7)
+        XCTAssertEqual(state.conditionRegister >> 28, 0x5) // GT + SO
+
+        try interpreter.step(state: &state, memory: &memory)
+        XCTAssertEqual(state[register: 6], 3)
+        XCTAssertEqual(state.conditionRegister >> 28, 0x5) // GT + SO
+
+        try interpreter.step(state: &state, memory: &memory)
+        XCTAssertEqual(state[register: 7], 7)
+        XCTAssertEqual(state.conditionRegister >> 28, 0x5) // GT + SO
+    }
+
+
 }
