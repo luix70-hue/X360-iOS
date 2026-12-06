@@ -270,7 +270,7 @@ final class X360CoreTests: XCTestCase {
 
         state.carry = true
         try interpreter.step(state: &state, memory: &memory)
-        XCTAssertEqual(state[register: 7], 4) // 5 - 2 - (1 - CA)
+        XCTAssertEqual(state[register: 7], 3) // 5 - 2 - (1 - CA)
         XCTAssertTrue(state.carry)
 
         state.carry = true
@@ -280,7 +280,7 @@ final class X360CoreTests: XCTestCase {
 
         state.carry = true
         try interpreter.step(state: &state, memory: &memory)
-        XCTAssertEqual(state[register: 9], UInt64.max) // 0 - 2 - (1 - CA)
+        XCTAssertEqual(state[register: 9], UInt64.max - 1) // 0 - 2 - (1 - CA)
         XCTAssertFalse(state.carry)
         XCTAssertEqual(state.programCounter, 16)
     }
