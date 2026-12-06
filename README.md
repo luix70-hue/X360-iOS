@@ -8,9 +8,9 @@
 
 - A small Swift package that can be built and tested on supported Apple platforms.
 - An initial model of 64-bit PowerPC general-purpose registers and selected CPU state.
-- An experimental interpreter for a small instruction subset: `addi`, `addis`, `ori`, `add`, `subf`, `or`, `lwz`, `stw`, unconditional `b`/`bl`, basic CR-only `bc`, common unconditional `bclr`/`blr`, and `mfspr`/`mtspr` access to LR and CTR.
+- An experimental interpreter for a limited instruction subset: `mulli`, `addi`, `addis`, `addic`, `addic.`, `ori`, `oris`, `xori`, `xoris`, `andi.`, `andis.`, `add`, `subf`, `or`, `lwz`, `stw`, unconditional `b`/`bl`, partial `bc`/`bclr`, and `mfspr`/`mtspr` access to LR and CTR.
 - Bounds-checked guest memory with big-endian 32-bit reads and writes.\n- Metadata-only recognition of common Xbox 360 file extensions (ISO, XEX, GOD, CON, LIVE, PIRS), with a configurable 400 GiB size ceiling; this does not validate or run game data.
-- Unit tests for the initial state and memory helpers.
+- Unit tests for register state, big-endian memory, selected arithmetic/logical instructions, and basic control flow.
 
 ## Important technical reality
 
