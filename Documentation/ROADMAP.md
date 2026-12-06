@@ -9,8 +9,9 @@
 ## Stage 2 — CPU research and execution
 - [ ] Document the Xbox 360 Xenon CPU architecture from reliable references
 - [x] Add initial instruction decoding with focused unit tests
-- [x] Implement a starter subset (addi, addis, ori, lwz, stw); broader verification remains
+- [x] Implement a starter instruction subset including immediate arithmetic/logical operations, selected register arithmetic, loads/stores, and basic branches; full Xenon verification remains
 - [ ] Model the three-core / six-hardware-thread topology
+- [x] Track the XER carry flag for `addic` / `addic.` and test CR0 record behavior
 - [ ] Investigate VMX128 separately; do not assume standard AltiVec is identical
 
 ## Stage 3 — System components
