@@ -52,12 +52,19 @@ public struct PowerPCInterpreter {
             let conditionBit = ((state.conditionRegister >> (31 - bi)) & 1) != 0
             let conditionOK = ignoreCondition || conditionBit == expectedCondition
 
-            // This initial implementation supports the common CR-only form (BO=xxxx0).
-            // CTR-decrement branch encodings are rejected until CTR semantics are modeled.
-            guard (bo & 0x04) != 0 else {
-                throw PowerPCInterpreterError.unsupportedInstruction(instruction)
+            // BO[2] selects whether CTR is tested. When tested, CTR is
+            // decremented first and BO[3] selects zero versus non-zero.
+            let ignoreCount = (bo & 0x04) != 0
+            let countOK: Bool
+            if ignoreCount {
+                countOK = true
+            } else {
+                state.countRegister = state.countRegister &- 1
+                let countIsNonZero = state.countRegister != 0
+                let branchOnZero = (bo & 0x02) != 0
+                countOK = countIsNonZero != branchOnZero
             }
-            if conditionOK {
+            if conditionOK && countOK {
                 let target = UInt64(bitPattern: Int64(displacement))
                 nextPC = (instruction & 0x2) != 0
                     ? target
@@ -137,11 +144,23 @@ public struct PowerPCInterpreter {
             let ignoreCondition = (bo & 0x10) != 0
             let expectedCondition = (bo & 0x08) != 0
             let conditionBit = ((state.conditionRegister >> (31 - bi)) & 1) != 0
-            guard (bo & 0x04) != 0 else {
-                throw PowerPCInterpreterError.unsupportedInstruction(instruction)
+            let conditionOK = ignoreCondition || conditionBit == expectedCondition
+
+            let ignoreCount = (bo & 0x04) != 0
+            let countOK: Bool
+            if ignoreCount {
+                countOK = true
+            } else {
+                state.countRegister = state.countRegister &- 1
+                let countIsNonZero = state.countRegister != 0
+                let branchOnZero = (bo & 0x02) != 0
+                countOK = countIsNonZero != branchOnZero
             }
-            if ignoreCondition || conditionBit == expectedCondition {
-                nextPC = state.linkRegister & ~UInt64(3)
+
+            // Capture the old LR before applying LK.
+            let returnAddress = state.linkRegister & ~UInt64(3)
+            if conditionOK && countOK {
+                nextPC = returnAddress
             }
             if (instruction & 1) != 0 {
                 state.linkRegister = currentPC &+ 4
