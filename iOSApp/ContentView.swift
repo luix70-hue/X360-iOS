@@ -487,7 +487,8 @@ struct ContentView: View {
                 case .savedGame: format = "PARTIDA · ID \(pathInfo.titleID ?? "?")"
                 }
             } else {
-                format = supported.contains(ext) ? ext.uppercased() : "FORMATO NO VERIFICADO"
+                let inspection = Xbox360GameFormatInspector.inspect(url: url)
+                format = inspection.detail
             }
             let bookmark = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
             let isDLC = pathInfo?.kind == .downloadableContent
