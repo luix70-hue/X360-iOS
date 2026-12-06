@@ -24,7 +24,7 @@ public enum Xbox360ContentDirectoryScanner {
         let components = path.split(separator: "/").map { String($0).uppercased() }
         for index in components.indices.reversed() {
             guard let kind = markers[components[index]] else { continue }
-            let titleID = index > 0 ? normalizedTitleID(components[index - 1]) : nil
+            guard index > 0, let titleID = normalizedTitleID(components[index - 1]) else { continue }
             return Xbox360ContentPathInfo(kind: kind, titleID: titleID, contentDirectory: components[index])
         }
         return nil
