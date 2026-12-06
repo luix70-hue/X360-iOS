@@ -11,6 +11,7 @@
 - [x] Add initial instruction decoding with focused unit tests
 - [x] Implement a starter instruction subset including immediate arithmetic/logical operations, selected register arithmetic/logical operations, loads/stores, and basic branches; full Xenon verification remains
 - [x] Add `xor`, `and`, `nor`, and `eqv` register operations with record-bit CR0 updates
+- [x] Add record-bit CR0 updates for `add`, `subf`, and `or`
 - [ ] Model the three-core / six-hardware-thread topology
 - [x] Add starter carry-in arithmetic instructions (`adde`, `subfe`, `addze`, `subfze`); validate semantics with automated tests
 - [x] Track the XER carry flag for `addic` / `addic.` and test CR0 record behavior
