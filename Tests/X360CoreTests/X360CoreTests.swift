@@ -376,4 +376,26 @@ final class X360CoreTests: XCTestCase {
         XCTAssertEqual(processor[thread: .core1Thread0], PowerPCState())
     }
 
+    func testXbox360ContentDirectoryScannerRecognizesDLCAndTitleID() {
+        let result = Xbox360ContentDirectoryScanner.inspect(path: "/Content/0000000000000000/415608C3/00000002")
+        XCTAssertEqual(result?.kind, .downloadableContent)
+        XCTAssertEqual(result?.titleID, "415608C3")
+    }
+
+    func testXbox360ContentDirectoryScannerRecognizesTitleUpdates() {
+        let result = Xbox360ContentDirectoryScanner.inspect(path: "Content/0000000000000000/415608C3/000B0000")
+        XCTAssertEqual(result?.kind, .titleUpdate)
+        XCTAssertEqual(result?.titleID, "415608C3")
+    }
+
+    func testXbox360ContentDirectoryScannerRecognizesSavedGames() {
+        let result = Xbox360ContentDirectoryScanner.inspect(path: "Content/0000000000000000/415608C3/00000001")
+        XCTAssertEqual(result?.kind, .savedGame)
+        XCTAssertEqual(result?.titleID, "415608C3")
+    }
+
+    func testXbox360ContentDirectoryScannerIgnoresUnrelatedPaths() {
+        XCTAssertNil(Xbox360ContentDirectoryScanner.inspect(path: "Downloads/00000002/file.bin"))
+    }
+
 }
