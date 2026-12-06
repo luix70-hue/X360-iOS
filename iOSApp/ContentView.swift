@@ -344,9 +344,9 @@ struct ContentView: View {
             let format: String
             if let pathInfo {
                 switch pathInfo.kind {
-                case .downloadableContent: format = "DLC · 00000002"
-                case .titleUpdate: format = "TITLE UPDATE · 000B0000"
-                case .savedGame: format = "PARTIDA · 00000001"
+                case .downloadableContent: format = "DLC · 00000002 · ID \(pathInfo.titleID ?? "?")"
+                case .titleUpdate: format = "TITLE UPDATE · ID \(pathInfo.titleID ?? "?")"
+                case .savedGame: format = "PARTIDA · ID \(pathInfo.titleID ?? "?")"
                 }
             } else {
                 format = supported.contains(ext) ? ext.uppercased() : "FORMATO NO VERIFICADO"
