@@ -37,6 +37,8 @@ struct ContentView: View {
     @State private var showImporter = false
     @State private var selectedID: UUID?
     @State private var games: [LibraryGame] = LibraryStore.load()
+    @State private var bootSpin = false
+    @State private var bootPulse = false
 
     private var selectedGame: LibraryGame? {
         games.first(where: { $0.id == selectedID }) ?? games.first
@@ -63,24 +65,101 @@ struct ContentView: View {
             onCompletion: importFiles
         )
         .onAppear {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
-                withAnimation(.easeInOut(duration: 0.45)) { showBoot = false }
+            withAnimation(.linear(duration: 5.5).repeatForever(autoreverses: false)) {
+                bootSpin = true
+            }
+            withAnimation(.easeInOut(duration: 1.15).repeatForever(autoreverses: true)) {
+                bootPulse = true
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+                withAnimation(.easeInOut(duration: 0.7)) { showBoot = false }
             }
         }
     }
 
     private var bootScreen: some View {
-        VStack(spacing: 18) {
+        GeometryReader { proxy in
             ZStack {
-                Circle().fill(Color.green.opacity(0.13)).frame(width: 150, height: 150)
-                Circle().stroke(Color.green.opacity(0.8), lineWidth: 3).frame(width: 112, height: 112)
-                Image(systemName: "x.circle")
-                    .font(.system(size: 72, weight: .light))
-                    .foregroundStyle(.green)
+                RadialGradient(
+                    colors: [Color(red: 0.04, green: 0.28, blue: 0.12), .black, .black],
+                    center: .center,
+                    startRadius: 8,
+                    endRadius: proxy.size.width * 0.78
+                )
+                .ignoresSafeArea()
+
+                Circle()
+                    .fill(Color.green.opacity(bootPulse ? 0.19 : 0.07))
+                    .frame(width: 250, height: 250)
+                    .blur(radius: 34)
+                    .scaleEffect(bootPulse ? 1.12 : 0.88)
+
+                ZStack {
+                    Circle()
+                        .stroke(Color.green.opacity(0.13), lineWidth: 1)
+                        .frame(width: 190, height: 190)
+
+                    Circle()
+                        .trim(from: 0.04, to: 0.72)
+                        .stroke(
+                            AngularGradient(
+                                colors: [.green.opacity(0.08), .green, Color(red: 0.72, green: 1, blue: 0.45)],
+                                center: .center
+                            ),
+                            style: StrokeStyle(lineWidth: 3, lineCap: .round)
+                        )
+                        .frame(width: 176, height: 176)
+                        .rotationEffect(.degrees(bootSpin ? 360 : 0))
+
+                    Circle()
+                        .trim(from: 0.12, to: 0.48)
+                        .stroke(.white.opacity(0.8), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                        .frame(width: 148, height: 148)
+                        .rotationEffect(.degrees(bootSpin ? -360 : 0))
+
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [Color.green.opacity(0.28), Color.green.opacity(0.04), .clear],
+                                center: .center,
+                                startRadius: 5,
+                                endRadius: 68
+                            )
+                        )
+                        .frame(width: 138, height: 138)
+
+                    Image(systemName: "x.circle")
+                        .font(.system(size: 83, weight: .ultraLight))
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(Color.green)
+                        .shadow(color: .green.opacity(bootPulse ? 0.95 : 0.35), radius: bootPulse ? 24 : 9)
+                        .scaleEffect(bootPulse ? 1.04 : 0.96)
+                }
+
+                VStack(spacing: 0) {
+                    Spacer()
+                    Text("XBOX 360")
+                        .font(.system(size: 28, weight: .black, design: .rounded))
+                        .tracking(8)
+                        .foregroundStyle(.white)
+                    Text("X360 iOS")
+                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        .tracking(4)
+                        .foregroundStyle(.green.opacity(0.9))
+                        .padding(.top, 8)
+                    HStack(spacing: 8) {
+                        ProgressView().tint(.green)
+                        Text("INICIANDO CONSOLA")
+                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                            .tracking(2)
+                            .foregroundStyle(.white.opacity(0.65))
+                    }
+                    .padding(.top, 25)
+                    Spacer().frame(height: 64)
+                }
+                .padding(.horizontal, 24)
             }
-            Text("X360").font(.system(size: 34, weight: .black, design: .rounded)).tracking(7)
-            Text("INICIANDO CONSOLA").font(.system(size: 10, weight: .bold, design: .monospaced)).tracking(3).foregroundStyle(.green.opacity(0.8))
-            ProgressView().tint(.green).frame(width: 120).padding(.top, 12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
