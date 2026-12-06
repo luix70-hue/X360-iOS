@@ -39,6 +39,18 @@ public struct PowerPCState: Equatable {
         self.exceptionRegister = 0
     }
 
+    /// XER carry bit (CA), stored at architectural bit 29.
+    public var carry: Bool {
+        get { (exceptionRegister & 0x2000_0000) != 0 }
+        set {
+            if newValue {
+                exceptionRegister |= 0x2000_0000
+            } else {
+                exceptionRegister &= ~0x2000_0000
+            }
+        }
+    }
+
     public subscript(register index: Int) -> UInt64 {
         get {
             precondition((0..<Self.generalPurposeRegisterCount).contains(index))
