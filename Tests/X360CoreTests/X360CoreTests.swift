@@ -398,4 +398,52 @@ final class X360CoreTests: XCTestCase {
         XCTAssertNil(Xbox360ContentDirectoryScanner.inspect(path: "Downloads/00000002/file.bin"))
     }
 
+
+    func testGuestMemoryReadsAndWrites64BitBigEndianValues() throws {
+        var memory = GuestMemory(size: 16)
+        try memory.writeUInt64(0x0123_4567_89AB_CDEF, at: 4)
+        XCTAssertEqual(try memory.readUInt64(at: 4), 0x0123_4567_89AB_CDEF)
+        XCTAssertEqual(try memory.readBytes(at: 4, count: 8), [1, 35, 69, 103, 137, 171, 205, 239])
+    }
+
+    func testGuestMemoryCopiesByteRangesWithBoundsChecks() throws {
+        var memory = GuestMemory(size: 8)
+        try memory.writeBytes([0xAA, 0xBB, 0xCC], at: 2)
+        XCTAssertEqual(try memory.readBytes(at: 2, count: 3), [0xAA, 0xBB, 0xCC])
+        XCTAssertThrowsError(try memory.writeBytes([1, 2], at: 7))
+        XCTAssertThrowsError(try memory.readBytes(at: -1, count: 1))
+    }
+
+    func testXEX2HeaderParsesFixedFieldsAndOptionalHeaders() throws {
+        var bytes = Array(repeating: UInt8(0), count: 40)
+        bytes.replaceSubrange(0..<4, with: Array("XEX2".utf8))
+        func put(_ value: UInt32, at offset: Int) {
+            for index in 0..<4 {
+                bytes[offset + index] = UInt8((value >> ((3 - index) * 8)) & 0xFF)
+            }
+        }
+        put(0x1234, at: 4)
+        put(0x200, at: 8)
+        put(0x80, at: 16)
+        put(2, at: 20)
+        put(0x0001_0100, at: 24)
+        put(0x8200, at: 28)
+        put(0x0001_0201, at: 32)
+        put(0x8200_0000, at: 36)
+
+        let header = try XEX2Header.parse(Data(bytes))
+        XCTAssertEqual(header.moduleFlags, 0x1234)
+        XCTAssertEqual(header.peDataOffset, 0x200)
+        XCTAssertEqual(header.securityInfoOffset, 0x80)
+        XCTAssertEqual(header.entryPoint, 0x8200)
+        XCTAssertEqual(header.imageBaseAddress, 0x8200_0000)
+    }
+
+    func testXEX2HeaderRejectsInvalidMagicAndTruncatedTables() {
+        XCTAssertThrowsError(try XEX2Header.parse(Data(repeating: 0, count: 24)))
+        var bytes = Array(repeating: UInt8(0), count: 24)
+        bytes.replaceSubrange(0..<4, with: Array("XEX2".utf8))
+        bytes[23] = 1
+        XCTAssertThrowsError(try XEX2Header.parse(Data(bytes)))
+    }
 }
