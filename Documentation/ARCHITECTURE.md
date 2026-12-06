@@ -42,3 +42,12 @@ The XEX2 parser currently exposes fixed fields and selected optional headers;
 it does not implement security-info validation, image decompression, PE image
 mapping, imports, relocations, or kernel startup. ISO filesystem traversal,
 GOD segment assembly, and STFS metadata/trust validation remain future work.
+
+
+## Bounded CPU execution harness
+
+`PowerPCExecutionEngine` repeatedly steps the existing interpreter up to a
+caller-supplied instruction budget and reports why it stopped. This makes the
+implemented instruction subset testable as a small program. Unsupported
+instructions and memory faults stop the run; the engine is not a complete
+Xenon scheduler, exception model, or game execution environment.
