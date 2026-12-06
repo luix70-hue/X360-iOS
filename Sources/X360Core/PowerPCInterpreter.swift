@@ -153,6 +153,30 @@ public struct PowerPCInterpreter {
         case 31:
             let extendedOpcode = (instruction >> 1) & 0x3FF
             switch extendedOpcode {
+            case 10, 8: // addc / subfc
+                let lhs = state[register: ra]
+                let rhs = state[register: rb]
+                let result: UInt64
+                let carry: Bool
+                if extendedOpcode == 10 {
+                    let (sum, overflow) = lhs.addingReportingOverflow(rhs)
+                    result = sum
+                    carry = overflow
+                } else {
+                    result = rhs &- lhs
+                    carry = rhs >= lhs
+                }
+                state[register: rt] = result
+                state.carry = carry
+                if (instruction & 1) != 0 {
+                    let signedResult = Int64(bitPattern: result)
+                    var cr0: UInt32 = signedResult < 0 ? 0x8000_0000 : (result == 0 ? 0x2000_0000 : 0x4000_0000)
+                    if (state.exceptionRegister & 0x8000_0000) != 0 {
+                        cr0 |= 0x1000_0000
+                    }
+                    state.conditionRegister = (state.conditionRegister & 0x0FFF_FFFF) | cr0
+                }
+
             case 266: // add RT, RA, RB
                 state[register: rt] = state[register: ra] &+ state[register: rb]
 
