@@ -169,4 +169,36 @@ final class X360CoreTests: XCTestCase {
         XCTAssertEqual(state.programCounter, 28)
     }
 
+    func testAddicUpdatesXERCarryAndAddicDotUpdatesCR0() throws {
+        var memory = GuestMemory(size: 8)
+        // addic. r4, r3, 1: 0xFFFF...FFFF + 1 = 0, with carry.
+        try memory.writeUInt32((13 << 26) | (4 << 21) | (3 << 16) | 1, at: 0)
+
+        var state = PowerPCState()
+        state[register: 3] = UInt64.max
+        state.exceptionRegister = 0x8000_0000 // XER.S
+        var interpreter = PowerPCInterpreter()
+        try interpreter.step(state: &state, memory: &memory)
+
+        XCTAssertEqual(state[register: 4], 0)
+        XCTAssertTrue(state.carry)
+        XCTAssertEqual(state.conditionRegister >> 28, 0x3) // EQ + SO
+        XCTAssertEqual(state.programCounter, 4)
+    }
+
+    func testAddicClearsXERCarryWhenThereIsNoUnsignedCarry() throws {
+        var memory = GuestMemory(size: 8)
+        // addic r4, r3, 1
+        try memory.writeUInt32((12 << 26) | (4 << 21) | (3 << 16) | 1, at: 0)
+
+        var state = PowerPCState()
+        state[register: 3] = 5
+        state.carry = true
+        var interpreter = PowerPCInterpreter()
+        try interpreter.step(state: &state, memory: &memory)
+
+        XCTAssertEqual(state[register: 4], 6)
+        XCTAssertFalse(state.carry)
+    }
+
 }
