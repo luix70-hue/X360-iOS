@@ -29,7 +29,12 @@ public struct XEX2Header: Equatable {
         let count = try fixedHeader.readBigEndianUInt32(at: 20)
         guard count <= 4096 else { throw XEX2HeaderError.invalidOptionalHeaderCount }
         let tableLength = Int(count) * 8
-        let table = try handle.read(upToCount: tableLength) ?? Data()
+        let table: Data
+        if tableLength == 0 {
+            table = Data()
+        } else {
+            table = try handle.read(upToCount: tableLength) ?? Data()
+        }
         guard table.count == tableLength else { throw XEX2HeaderError.truncatedOptionalHeaders }
         return try parse(fixedHeader + table)
     }
@@ -48,7 +53,9 @@ public struct XEX2Header: Equatable {
         var headers: [UInt32: UInt32] = [:]
         for index in 0..<Int(count) {
             let offset = 24 + index * 8
-            headers[try data.readBigEndianUInt32(at: offset)] = try data.readBigEndianUInt32(at: offset + 4)
+            let key = try data.readBigEndianUInt32(at: offset)
+            let value = try data.readBigEndianUInt32(at: offset + 4)
+            headers[key] = value
         }
         return XEX2Header(moduleFlags: flags, peDataOffset: peOffset, securityInfoOffset: securityOffset, optionalHeaders: headers)
     }
