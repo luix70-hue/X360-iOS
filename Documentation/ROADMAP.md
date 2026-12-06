@@ -19,14 +19,21 @@
 
 ## Stage 3 — System components
 - [ ] Define the console memory map from documented sources
-- [x] Add metadata-only game-file inspection for ISO, XEX, GOD, CON, LIVE, and PIRS extensions (up to a configurable 400 GiB limit)\n- [x] Separate CON/LIVE/PIRS package files from standalone games in the iOS library (container contents remain unverified)
+- [x] Add metadata-only game-file inspection for ISO, XEX, GOD, CON, LIVE, and PIRS extensions (up to a configurable 400 GiB limit)
+- [x] Separate CON/LIVE/PIRS package files from standalone games in the iOS library (container contents remain unverified)
 - [x] Recognize Xbox 360 content directory markers for DLC (00000002), title updates (000B0000), and saved games (00000001), and capture the adjacent title ID when present
 - [ ] Parse STFS package metadata and identify title/content IDs without bypassing signature or license checks
-- [ ] Add streaming/container validation; extension recognition alone does not prove a file is a valid game\n- [ ] Add GPU command and audio subsystem interfaces
+- [x] Add bounded XEX2 fixed-header and optional-header parser, including file-streaming read path
+- [x] Add common multi-format load-plan model with explicit blockers for XEX, ISO, GOD and STFS
+- [ ] Add streaming/container validation; extension recognition alone does not prove a file is a valid game
+- [x] Extend flat guest-memory test buffer with checked byte-range and big-endian 64-bit access
+- [ ] Add GPU command and audio subsystem interfaces
 - [ ] Add guest exception, interrupt, and device models
 
 ## Stage 4 — iOS application
-- [x] Add initial SwiftUI startup screen, dashboard, profile header, game shelf, selected-game panel and file importer\n- [x] Persist imported file references with app-local bookmarks\n- [ ] Create an Xcode app project and verify installation on a physical iPhone
+- [x] Add initial SwiftUI startup screen, dashboard, profile header, game shelf, selected-game panel and file importer
+- [x] Persist imported file references with app-local bookmarks
+- [ ] Create an Xcode app project and verify installation on a physical iPhone
 - [ ] Measure performance on real supported Apple hardware
 - [ ] Investigate signing, packaging, and iOS platform constraints
 
