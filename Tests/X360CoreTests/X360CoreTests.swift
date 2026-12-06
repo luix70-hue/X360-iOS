@@ -75,6 +75,45 @@ final class X360CoreTests: XCTestCase {
         XCTAssertEqual(state.programCounter, 0)
     }
 
+    func testInterpreterExecutesBranchAndLink() throws {
+        var memory = GuestMemory(size: 32)
+        // bl +8: branch to address 8 and save the return address (4) in LR.
+        try memory.writeUInt32((18 << 26) | 8 | 1, at: 0)
+
+        var state = PowerPCState()
+        var interpreter = PowerPCInterpreter()
+        try interpreter.step(state: &state, memory: &memory)
+
+        XCTAssertEqual(state.programCounter, 8)
+        XCTAssertEqual(state.linkRegister, 4)
+    }
+
+    func testInterpreterExecutesBranchToLinkRegister() throws {
+        var memory = GuestMemory(size: 32)
+        // bclr with BO=20 (ignore CR and CTR): common unconditional return form.
+        try memory.writeUInt32((19 << 26) | (20 << 21) | (16 << 1), at: 0)
+
+        var state = PowerPCState(programCounter: 0)
+        state.linkRegister = 12
+        var interpreter = PowerPCInterpreter()
+        try interpreter.step(state: &state, memory: &memory)
+
+        XCTAssertEqual(state.programCounter, 12)
+        XCTAssertEqual(state.linkRegister, 12)
+    }
+
+    func testInterpreterExecutesUnconditionalConditionalBranchForm() throws {
+        var memory = GuestMemory(size: 32)
+        // bc BO=20, BI=0, BD=8: unconditional branch to PC+8.
+        try memory.writeUInt32((16 << 26) | (20 << 21) | 8, at: 0)
+
+        var state = PowerPCState()
+        var interpreter = PowerPCInterpreter()
+        try interpreter.step(state: &state, memory: &memory)
+
+        XCTAssertEqual(state.programCounter, 8)
+    }
+
     func testInterpreterExecutesRegisterArithmetic() throws {
         var memory = GuestMemory(size: 32)
         try memory.writeUInt32((14 << 26) | (3 << 21) | 9, at: 0)
