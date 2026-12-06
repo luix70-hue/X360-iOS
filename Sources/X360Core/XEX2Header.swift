@@ -17,6 +17,23 @@ public struct XEX2Header: Equatable {
     public var entryPoint: UInt32? { optionalHeaders[0x0001_0100] }
     public var imageBaseAddress: UInt32? { optionalHeaders[0x0001_0201] }
 
+    public static func parse(fileURL: URL) throws -> XEX2Header {
+        let handle = try FileHandle(forReadingFrom: fileURL)
+        defer { try? handle.close() }
+        guard let fixedHeader = try handle.read(upToCount: 24), fixedHeader.count == 24 else {
+            throw XEX2HeaderError.dataTooSmall
+        }
+        guard fixedHeader.prefix(4) == Data("XEX2".utf8) else {
+            throw XEX2HeaderError.invalidMagic
+        }
+        let count = try fixedHeader.readBigEndianUInt32(at: 20)
+        guard count <= 4096 else { throw XEX2HeaderError.invalidOptionalHeaderCount }
+        let tableLength = Int(count) * 8
+        let table = try handle.read(upToCount: tableLength) ?? Data()
+        guard table.count == tableLength else { throw XEX2HeaderError.truncatedOptionalHeaders }
+        return try parse(fixedHeader + table)
+    }
+
     public static func parse(_ data: Data) throws -> XEX2Header {
         guard data.count >= 24 else { throw XEX2HeaderError.dataTooSmall }
         guard data.prefix(4) == Data("XEX2".utf8) else { throw XEX2HeaderError.invalidMagic }
