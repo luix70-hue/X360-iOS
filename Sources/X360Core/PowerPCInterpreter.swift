@@ -9,7 +9,7 @@ public struct PowerPCInterpreter {
     public init() {}
 
     /// Executes one 32-bit big-endian instruction at the current program counter.
-    /// The program counter advances only after the instruction completes successfully.
+    /// The PC changes only after the instruction completes successfully.
     public mutating func step(
         state: inout PowerPCState,
         memory: inout GuestMemory
@@ -20,68 +20,137 @@ public struct PowerPCInterpreter {
 
         let instruction = try memory.readUInt32(at: instructionAddress)
         let opcode = instruction >> 26
-        let firstRegister = Int((instruction >> 21) & 0x1F)
-        let secondRegister = Int((instruction >> 16) & 0x1F)
+        let rt = Int((instruction >> 21) & 0x1F)
+        let ra = Int((instruction >> 16) & 0x1F)
+        let rb = Int((instruction >> 11) & 0x1F)
         let immediate = Int16(bitPattern: UInt16(truncatingIfNeeded: instruction))
+        let currentPC = state.programCounter
+        var nextPC = currentPC &+ 4
+
+        func baseRegister(_ index: Int) -> UInt64 {
+            index == 0 ? 0 : state[register: index]
+        }
+
+        func effectiveAddress(base: UInt64, displacement: Int16) -> UInt64 {
+            base &+ UInt64(bitPattern: Int64(displacement))
+        }
 
         switch opcode {
-        case 14:
-            let base = secondRegister == 0 ? 0 : state[register: secondRegister]
-            state[register: firstRegister] = base &+ UInt64(bitPattern: Int64(immediate))
+        case 14: // addi RT, RA, SIMM
+            state[register: rt] = baseRegister(ra) &+ UInt64(bitPattern: Int64(immediate))
 
-        case 15:
-            let base = secondRegister == 0 ? 0 : state[register: secondRegister]
-            let shiftedImmediate = Int64(immediate) * 65_536
-            state[register: firstRegister] = base &+ UInt64(bitPattern: shiftedImmediate)
+        case 15: // addis RT, RA, SIMM
+            let shifted = Int64(immediate) << 16
+            state[register: rt] = baseRegister(ra) &+ UInt64(bitPattern: shifted)
 
-        case 24:
-            let unsignedImmediate = UInt64(instruction & 0xFFFF)
-            state[register: secondRegister] = state[register: firstRegister] | unsignedImmediate
+        case 16: // bc BO, BI, BD (basic CR-controlled branch subset)
+            let bo = Int((instruction >> 21) & 0x1F)
+            let bi = Int((instruction >> 16) & 0x1F)
+            let displacement = Int16(bitPattern: UInt16(instruction & 0xFFFC))
+            let ignoreCondition = (bo & 0x10) != 0
+            let expectedCondition = (bo & 0x08) != 0
+            let conditionBit = ((state.conditionRegister >> (31 - bi)) & 1) != 0
+            let conditionOK = ignoreCondition || conditionBit == expectedCondition
 
-        case 32:
-            let base = secondRegister == 0 ? 0 : state[register: secondRegister]
-            let effectiveAddress = base &+ UInt64(bitPattern: Int64(immediate))
-            guard let address = Int(exactly: effectiveAddress) else {
-                throw PowerPCInterpreterError.effectiveAddressOutOfRange(effectiveAddress)
+            // This initial implementation supports the common CR-only form (BO=xxxx0).
+            // CTR-decrement branch encodings are rejected until CTR semantics are modeled.
+            guard (bo & 0x04) != 0 else {
+                throw PowerPCInterpreterError.unsupportedInstruction(instruction)
             }
-            state[register: firstRegister] = UInt64(try memory.readUInt32(at: address))
-
-        case 36:
-            let base = secondRegister == 0 ? 0 : state[register: secondRegister]
-            let effectiveAddress = base &+ UInt64(bitPattern: Int64(immediate))
-            guard let address = Int(exactly: effectiveAddress) else {
-                throw PowerPCInterpreterError.effectiveAddressOutOfRange(effectiveAddress)
+            if conditionOK {
+                let target = UInt64(bitPattern: Int64(displacement))
+                nextPC = (instruction & 0x2) != 0
+                    ? target
+                    : currentPC &+ target
             }
-            try memory.writeUInt32(
-                UInt32(truncatingIfNeeded: state[register: firstRegister]),
-                at: address
-            )
+            if (instruction & 1) != 0 {
+                state.linkRegister = currentPC &+ 4
+            }
+
+        case 18: // b / bl
+            let encodedDisplacement = Int32(bitPattern: instruction & 0x03FF_FFFC)
+            let displacement = (encodedDisplacement & 0x0200_0000) != 0
+                ? encodedDisplacement | Int32(bitPattern: 0xFC00_0000)
+                : encodedDisplacement
+            let target = UInt64(bitPattern: Int64(displacement))
+            nextPC = (instruction & 0x2) != 0 ? target : currentPC &+ target
+            if (instruction & 1) != 0 {
+                state.linkRegister = currentPC &+ 4
+            }
+
+        case 24: // ori RA, RS, UIMM
+            state[register: ra] = state[register: rt] | UInt64(instruction & 0xFFFF)
+
+        case 32: // lwz RT, D(RA)
+            let addressValue = effectiveAddress(base: baseRegister(ra), displacement: immediate)
+            guard let address = Int(exactly: addressValue) else {
+                throw PowerPCInterpreterError.effectiveAddressOutOfRange(addressValue)
+            }
+            state[register: rt] = UInt64(try memory.readUInt32(at: address))
+
+        case 36: // stw RS, D(RA)
+            let addressValue = effectiveAddress(base: baseRegister(ra), displacement: immediate)
+            guard let address = Int(exactly: addressValue) else {
+                throw PowerPCInterpreterError.effectiveAddressOutOfRange(addressValue)
+            }
+            try memory.writeUInt32(UInt32(truncatingIfNeeded: state[register: rt]), at: address)
 
         case 31:
-            let thirdRegister = Int((instruction >> 11) & 0x1F)
             let extendedOpcode = (instruction >> 1) & 0x3FF
-
             switch extendedOpcode {
             case 266: // add RT, RA, RB
-                state[register: firstRegister] =
-                    state[register: secondRegister] &+ state[register: thirdRegister]
+                state[register: rt] = state[register: ra] &+ state[register: rb]
 
             case 40: // subf RT, RA, RB = RB - RA
-                state[register: firstRegister] =
-                    state[register: thirdRegister] &- state[register: secondRegister]
+                state[register: rt] = state[register: rb] &- state[register: ra]
 
             case 444: // or RA, RS, RB
-                state[register: secondRegister] =
-                    state[register: firstRegister] | state[register: thirdRegister]
+                state[register: ra] = state[register: rt] | state[register: rb]
+
+            case 339: // mfspr RT, SPR (support LR and CTR)
+                let spr = Int(((instruction >> 16) & 0x1F) << 5 | ((instruction >> 11) & 0x1F))
+                switch spr {
+                case 8: state[register: rt] = state.linkRegister
+                case 9: state[register: rt] = state.countRegister
+                default: throw PowerPCInterpreterError.unsupportedInstruction(instruction)
+                }
+
+            case 467: // mtspr SPR, RS (support LR and CTR)
+                let spr = Int(((instruction >> 16) & 0x1F) << 5 | ((instruction >> 11) & 0x1F))
+                switch spr {
+                case 8: state.linkRegister = state[register: rt]
+                case 9: state.countRegister = state[register: rt]
+                default: throw PowerPCInterpreterError.unsupportedInstruction(instruction)
+                }
 
             default:
                 throw PowerPCInterpreterError.unsupportedInstruction(instruction)
+            }
+
+        case 19: // bclr (common blr form)
+            let extendedOpcode = (instruction >> 1) & 0x3FF
+            guard extendedOpcode == 16 else {
+                throw PowerPCInterpreterError.unsupportedInstruction(instruction)
+            }
+            let bo = Int((instruction >> 21) & 0x1F)
+            let bi = Int((instruction >> 16) & 0x1F)
+            let ignoreCondition = (bo & 0x10) != 0
+            let expectedCondition = (bo & 0x08) != 0
+            let conditionBit = ((state.conditionRegister >> (31 - bi)) & 1) != 0
+            guard (bo & 0x04) != 0 else {
+                throw PowerPCInterpreterError.unsupportedInstruction(instruction)
+            }
+            if ignoreCondition || conditionBit == expectedCondition {
+                nextPC = state.linkRegister & ~UInt64(3)
+            }
+            if (instruction & 1) != 0 {
+                state.linkRegister = currentPC &+ 4
             }
 
         default:
             throw PowerPCInterpreterError.unsupportedInstruction(instruction)
         }
 
-        state.programCounter &+= 4
+        state.programCounter = nextPC
     }
 }
