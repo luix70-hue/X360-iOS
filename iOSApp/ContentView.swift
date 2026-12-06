@@ -8,6 +8,7 @@ private struct LibraryGame: Identifiable, Codable {
     let symbol: String
     let bookmarkData: Data?
     let isContentPackage: Bool?
+    let parentGameID: UUID? = nil
 
     var fileURL: URL? {
         guard let bookmarkData else { return nil }
@@ -36,6 +37,9 @@ private enum LibraryStore {
 struct ContentView: View {
     @State private var showBoot = true
     @State private var showImporter = false
+    @State private var showControls = false
+    @State private var showGameSettings = false
+    @State private var importDLCForGameID: UUID?
     @State private var selectedID: UUID?
     @State private var games: [LibraryGame] = LibraryStore.load()
     @State private var bootSpin = false
@@ -65,6 +69,8 @@ struct ContentView: View {
             allowsMultipleSelection: true,
             onCompletion: importFiles
         )
+        .sheet(isPresented: $showControls) { controlsSheet }
+        .sheet(isPresented: $showGameSettings) { gameSettingsSheet }
         .onAppear {
             withAnimation(.linear(duration: 5.5).repeatForever(autoreverses: false)) {
                 bootSpin = true
@@ -239,6 +245,27 @@ struct ContentView: View {
                             .overlay(RoundedRectangle(cornerRadius: 17).stroke(selectedGame?.id == game.id ? .green : .white.opacity(0.08), lineWidth: 1))
                         }
                         .buttonStyle(.plain)
+                        .contextMenu {
+                            Button {
+                                selectedID = game.id
+                                showControls = true
+                            } label: {
+                                Label("Controles", systemImage: "gamecontroller")
+                            }
+                            Button {
+                                selectedID = game.id
+                                showGameSettings = true
+                            } label: {
+                                Label("Ajustes", systemImage: "gearshape")
+                            }
+                            Button {
+                                selectedID = game.id
+                                importDLCForGameID = game.id
+                                showImporter = true
+                            } label: {
+                                Label("Importar DLC", systemImage: "shippingbox")
+                            }
+                        }
                     }
                     Button { showImporter = true } label: {
                         VStack(spacing: 12) {
@@ -314,6 +341,47 @@ struct ContentView: View {
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(.green.opacity(0.22), lineWidth: 1))
     }
 
+    private var controlsSheet: some View {
+        NavigationView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(selectedGame?.name ?? "Juego").font(.title2.bold())
+                Text("Distribución de controles").font(.headline)
+                HStack { Label("Stick izquierdo", systemImage: "gamecontroller"); Spacer(); Text("Movimiento").foregroundStyle(.secondary) }
+                HStack { Label("Stick derecho", systemImage: "scope"); Spacer(); Text("Cámara").foregroundStyle(.secondary) }
+                HStack { Label("A / B / X / Y", systemImage: "circle.grid.2x2"); Spacer(); Text("Botones").foregroundStyle(.secondary) }
+                HStack { Label("LB / RB / LT / RT", systemImage: "hand.tap"); Spacer(); Text("Gatillos").foregroundStyle(.secondary) }
+                Spacer()
+                Text("Distribución de referencia. El mando todavía no está conectado al emulador.").font(.footnote).foregroundStyle(.secondary)
+            }
+            .padding()
+            .navigationTitle("Controles")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { showControls = false } } }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private var gameSettingsSheet: some View {
+        NavigationView {
+            List {
+                Section("Biblioteca") {
+                    LabeledContent("Juego", value: selectedGame?.name ?? "Ninguno")
+                    LabeledContent("Formato", value: selectedGame?.detail ?? "Sin datos")
+                }
+                Section("Emulación") {
+                    LabeledContent("Estado", value: "No disponible todavía")
+                    LabeledContent("Compatibilidad", value: "En desarrollo")
+                }
+                Section {
+                    Text("Estos ajustes muestran el estado del proyecto; todavía no modifican la ejecución de juegos.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("Ajustes")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { showGameSettings = false } } }
+        }
+        .preferredColorScheme(.dark)
+    }
+
     private var quickActions: some View {
         HStack(spacing: 10) {
             actionTile("Importar juego", icon: "square.and.arrow.down") { showImporter = true }
@@ -352,16 +420,21 @@ struct ContentView: View {
                 format = supported.contains(ext) ? ext.uppercased() : "FORMATO NO VERIFICADO"
             }
             let bookmark = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
+            let isDLC = pathInfo?.kind == .downloadableContent
+            let isPackage = ["con", "live", "pirs"].contains(ext) || isDLC || pathInfo?.kind == .titleUpdate
+            let parentID = isDLC ? importDLCForGameID : nil
             let game = LibraryGame(
                 name: url.deletingPathExtension().lastPathComponent,
                 detail: format,
-                symbol: (["con", "live", "pirs"].contains(ext) || pathInfo != nil) ? "shippingbox.fill" : "gamecontroller.fill",
+                symbol: isPackage ? "shippingbox.fill" : "gamecontroller.fill",
                 bookmarkData: bookmark,
-                isContentPackage: ["con", "live", "pirs"].contains(ext) || pathInfo?.kind == .downloadableContent || pathInfo?.kind == .titleUpdate
+                isContentPackage: isPackage,
+                parentGameID: parentID
             )
             games.append(game)
             selectedID = game.id
         }
         LibraryStore.save(games)
+        importDLCForGameID = nil
     }
 }
