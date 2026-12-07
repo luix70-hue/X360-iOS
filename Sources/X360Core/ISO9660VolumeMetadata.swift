@@ -8,13 +8,13 @@ public struct ISO9660VolumeMetadata: Equatable {
     public let rootDirectorySize: UInt32
 
     public static func parse(fileURL: URL, maximumDescriptors: Int = 64) throws -> ISO9660VolumeMetadata {
-        guard maximumDescriptors > 0 else { throw ISO9660MetadataError.invalidDescriptorLimit }
+        guard (1...256).contains(maximumDescriptors) else { throw ISO9660MetadataError.invalidDescriptorLimit }
         let handle = try FileHandle(forReadingFrom: fileURL)
         defer { try? handle.close() }
 
         let descriptorStart: UInt64 = 16 * 2_048
         for index in 0..<maximumDescriptors {
-            try handle.seek(toOffset: descriptorStart + UInt64(index * 2_048))
+            try handle.seek(toOffset: descriptorStart + UInt64(index) * 2_048)
             guard let data = try handle.read(upToCount: 2_048), data.count == 2_048 else {
                 throw ISO9660MetadataError.truncatedDescriptor
             }
