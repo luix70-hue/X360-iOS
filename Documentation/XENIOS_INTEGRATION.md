@@ -80,3 +80,27 @@ disclaimer. Record the exact upstream commit and all local modifications.
 - The build script has not been run on a Mac in this environment.
 - No game execution, DLC extraction/installation, or device compatibility is
   claimed by this integration work.
+
+
+## Native feature reuse findings
+
+A source-level review of the pinned revision confirmed that the iOS host already
+contains native implementations for game discovery and library storage
+(`ios_game_library.*`, `ios_game_library_store.*`), document importing
+(`ios_document_import_coordinator.*`), game artwork
+(`ios_game_art.*`), per-game actions
+(`ios_game_actions_view_controller.*`), and installed content
+(`ios_game_content_view_controller.*`, `ios_content_management.*`).
+
+In particular, its content manager distinguishes DLC (`00000002`) from title
+updates (`000B0000`), reads package metadata and title IDs, installs or links
+packages into a title-specific content directory, lists installed items, and
+supports removal. Our current Swift prototype only classifies paths and does
+not perform those operations. See
+[the native feature port map](XENIOS_FEATURE_PORT_MAP.md).
+
+This changes the UI strategy: retain XeniOS's native library, import,
+artwork, controls, settings, and DLC pipeline as the functional foundation.
+Apply X360-iOS branding and presentation around those native systems rather
+than porting placeholder SwiftUI sheets as if they were working emulator
+features.
