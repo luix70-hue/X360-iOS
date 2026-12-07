@@ -1,5 +1,4 @@
 name: iOS IPA build
-
 on:
   push:
     branches: [main]
@@ -10,7 +9,7 @@ permissions:
 
 jobs:
   build-unsigned-ipa:
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
