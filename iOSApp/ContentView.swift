@@ -7,7 +7,7 @@ private struct LibraryGame: Identifiable, Codable {
     let detail: String
     let symbol: String
     let bookmarkData: Data?
-    let isContentPackage: Bool?
+    var isContentPackage: Bool? = nil
     var parentGameID: UUID? = nil
     var coverURL: String? = nil
 
