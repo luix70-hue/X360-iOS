@@ -40,10 +40,12 @@ public enum Xbox360GameFormatInspector {
                 return Xbox360GameInspection(format: .stfs, isRecognized: true, detail: "STFS · contenedor Xbox detectado")
             }
 
-            if let size = try? handle.seekToEnd(), size > 32_772 {
+            if let size = try? handle.seekToEnd(), size >= 32_775 {
                 try? handle.seek(toOffset: 32_768)
-                if let signature = try? handle.read(upToCount: 5), signature == Data("CD001".utf8) {
-                    return Xbox360GameInspection(format: .iso, isRecognized: true, detail: "ISO · firma ISO-9660 detectada")
+                if let descriptor = try? handle.read(upToCount: 7),
+                   descriptor.count == 7,
+                   isISO9660Descriptor(descriptor) {
+                    return Xbox360GameInspection(format: .iso, isRecognized: true, detail: "ISO · descriptor ISO-9660 detectado")
                 }
             }
         }
@@ -58,6 +60,15 @@ public enum Xbox360GameFormatInspector {
             return Xbox360GameInspection(format: .stfs, isRecognized: false, detail: "STFS · extensión detectada, cabecera no confirmada")
         }
         return Xbox360GameInspection(format: .unknown, isRecognized: false, detail: "Formato no reconocido")
+    }
+
+    private static func isISO9660Descriptor(_ bytes: Data) -> Bool {
+        guard bytes.count == 7 else { return false }
+        let type = bytes[0]
+        let signature = bytes[1...5]
+        let version = bytes[6]
+        let validType = type <= 3 || type == 255
+        return validType && signature == Data("CD001".utf8) && version == 1
     }
 
     private static func isGODDirectory(_ url: URL) -> Bool {
