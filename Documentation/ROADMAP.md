@@ -27,31 +27,36 @@
 - [ ] Validate STFS block tables, hashes, signatures, and license/trust state without bypasses
 - [x] Add bounded XEX2 fixed-header and optional-header parser, including file-streaming read path
 - [x] Add common multi-format load-plan model with explicit blockers for XEX, ISO, GOD and STFS
-- [x] Parse ISO9660 primary volume metadata (volume ID, size, block size, root directory extent/size) using bounded descriptor reads; this does not validate Xbox-specific filesystem content
-- [x] Parse ISO9660 directory records, read the root directory with a configurable size cap, and locate `.xex` candidates using bounded directory traversal; executable extraction and validation remain pending
-- [ ] Add streaming/container validation; extension recognition alone does not prove a file is a valid game
+- [x] Parse ISO9660 primary volume metadata using bounded descriptor reads
+- [x] Parse ISO9660 directory records and locate `.xex` candidates using bounded traversal; extraction and validation remain pending
+- [ ] Add streaming/container validation
 - [x] Extend flat guest-memory test buffer with checked byte-range and big-endian 64-bit access
 - [ ] Add GPU command and audio subsystem interfaces
 - [ ] Add guest exception, interrupt, and device models
 
-## Stage 4 — iOS application
-- [x] Add initial SwiftUI startup screen, dashboard, profile header, game shelf, selected-game panel and file importer
+## Stage 4 — iOS application prototype
+- [x] Add initial SwiftUI startup screen, dashboard, game shelf and file importer
 - [x] Persist imported file references with app-local bookmarks
-- [ ] Create an Xcode app project and verify installation on a physical iPhone
+- [ ] Verify installation on a physical iPhone
 - [ ] Measure performance on real supported Apple hardware
-- [ ] Investigate signing, packaging, and iOS platform constraints
 
-## Stage 5 — XeniOS engine integration
+## Stage 5 — XeniOS native integration
 - [x] Research XeniOS architecture, license, and documented iOS prerequisites
-- [x] Define a Swift engine-backend contract and Objective-C++ bridge boundary
-- [x] Add tests proving the XeniOS adapter reports unavailable until a native bridge is connected
-- [ ] Pin an upstream XeniOS revision and review its build/dependency graph
-- [ ] Add a reproducible native C++ build target for the supported iOS configuration
-- [ ] Implement and test the Objective-C++ bridge
-- [ ] Reconcile iOS deployment target, JIT requirements, entitlements, and supported devices
-- [ ] Connect library imports to native engine preparation and runtime diagnostics
-- [ ] Validate startup, shutdown, storage, graphics, audio, and per-title compatibility on physical devices
+- [x] Define a future Swift backend boundary and test its disconnected state
+- [x] Pin upstream XeniOS revision `76d9d58c216d521abc9317c9d6d707f7b8f9bc27`
+- [x] Add a reproducible macOS script to build the pinned upstream iOS target
+- [ ] Run the upstream native build on a Mac and verify output
+- [ ] Choose the native-host porting path or extract a reusable Xenia engine framework
+- [ ] Port X360-iOS library, cover art, metadata, and DLC management into the native host
+- [ ] Implement a real Objective-C++ bridge only if a stable framework boundary is created
+- [ ] Reconcile iOS 26, JIT, entitlements, signing, memory, and hardware constraints
+- [ ] Validate graphics, audio, storage, startup, shutdown, and title compatibility on devices
 
 ## Scope and limitations
 
-This repository remains an experimental research project, not a working Xbox 360 emulator. The Swift core contains foundational data structures, a small incomplete PowerPC interpreter, bounded metadata readers, and an unconnected engine adapter. It cannot boot the Xbox 360 dashboard or run commercial games. The XeniOS C++ engine is not currently part of this repository. Compatibility, accuracy, and performance must be demonstrated by tests rather than assumed.
+This repository remains an experimental project, not a working Xbox 360
+emulator. The Swift core contains foundational structures and metadata readers.
+The XeniOS source is pinned and can be fetched/built with the new script, but
+its C++ engine is not linked into our SwiftUI app. No game execution or DLC
+installation is claimed. Compatibility and performance require physical-device
+validation.
