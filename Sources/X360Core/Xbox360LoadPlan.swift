@@ -14,6 +14,7 @@ public struct Xbox360LoadPlan: Equatable {
     public let xexHeader: XEX2Header?
     public let isoMetadata: ISO9660VolumeMetadata?
     public let isoRootEntries: [ISO9660DirectoryRecord]?
+    public let isoExecutableCandidates: [ISO9660ExecutableCandidate]?
     public let stfsMetadata: STFSMetadata?
     public let blocker: Xbox360LoadBlocker
 
@@ -34,6 +35,7 @@ public struct Xbox360LoadPlan: Equatable {
                 xexHeader: header,
                 isoMetadata: nil,
                 isoRootEntries: nil,
+                isoExecutableCandidates: nil,
                 stfsMetadata: nil,
                 blocker: .xexImageTransformationRequired
             )
@@ -42,12 +44,16 @@ public struct Xbox360LoadPlan: Equatable {
             let entries = metadata.flatMap {
                 try? ISO9660DirectoryRecord.readRootDirectory(fileURL: url, volume: $0)
             }
+            let executables = metadata.flatMap {
+                try? ISO9660DirectoryRecord.findXEXFiles(fileURL: url, volume: $0)
+            }
             return Xbox360LoadPlan(
                 format: .iso,
                 inspection: inspection,
                 xexHeader: nil,
                 isoMetadata: metadata,
                 isoRootEntries: entries,
+                isoExecutableCandidates: executables,
                 stfsMetadata: nil,
                 blocker: .isoFilesystemAndExecutableDiscoveryRequired
             )
@@ -58,6 +64,7 @@ public struct Xbox360LoadPlan: Equatable {
                 xexHeader: nil,
                 isoMetadata: nil,
                 isoRootEntries: nil,
+                isoExecutableCandidates: nil,
                 stfsMetadata: nil,
                 blocker: .gamesOnDemandSegmentIndexRequired
             )
@@ -69,6 +76,7 @@ public struct Xbox360LoadPlan: Equatable {
                 xexHeader: nil,
                 isoMetadata: nil,
                 isoRootEntries: nil,
+                isoExecutableCandidates: nil,
                 stfsMetadata: metadata,
                 blocker: .stfsMetadataAndTrustValidationRequired
             )
@@ -79,6 +87,7 @@ public struct Xbox360LoadPlan: Equatable {
                 xexHeader: nil,
                 isoMetadata: nil,
                 isoRootEntries: nil,
+                isoExecutableCandidates: nil,
                 stfsMetadata: nil,
                 blocker: .unsupportedOrUnrecognizedFormat
             )
