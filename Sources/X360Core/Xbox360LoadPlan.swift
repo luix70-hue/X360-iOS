@@ -12,6 +12,7 @@ public struct Xbox360LoadPlan: Equatable {
     public let format: Xbox360GameFormat
     public let inspection: Xbox360GameInspection?
     public let xexHeader: XEX2Header?
+    public let isoMetadata: ISO9660VolumeMetadata?
     public let stfsMetadata: STFSMetadata?
     public let blocker: Xbox360LoadBlocker
 
@@ -30,14 +31,17 @@ public struct Xbox360LoadPlan: Equatable {
                 format: .xex,
                 inspection: inspection,
                 xexHeader: header,
+                isoMetadata: nil,
                 stfsMetadata: nil,
                 blocker: .xexImageTransformationRequired
             )
         case .iso:
+            let metadata = format.isRecognized ? try? ISO9660VolumeMetadata.parse(fileURL: url) : nil
             return Xbox360LoadPlan(
                 format: .iso,
                 inspection: inspection,
                 xexHeader: nil,
+                isoMetadata: metadata,
                 stfsMetadata: nil,
                 blocker: .isoFilesystemAndExecutableDiscoveryRequired
             )
@@ -46,6 +50,7 @@ public struct Xbox360LoadPlan: Equatable {
                 format: .god,
                 inspection: inspection,
                 xexHeader: nil,
+                isoMetadata: nil,
                 stfsMetadata: nil,
                 blocker: .gamesOnDemandSegmentIndexRequired
             )
@@ -55,6 +60,7 @@ public struct Xbox360LoadPlan: Equatable {
                 format: .stfs,
                 inspection: inspection,
                 xexHeader: nil,
+                isoMetadata: nil,
                 stfsMetadata: metadata,
                 blocker: .stfsMetadataAndTrustValidationRequired
             )
@@ -63,6 +69,7 @@ public struct Xbox360LoadPlan: Equatable {
                 format: .unknown,
                 inspection: inspection,
                 xexHeader: nil,
+                isoMetadata: nil,
                 stfsMetadata: nil,
                 blocker: .unsupportedOrUnrecognizedFormat
             )
