@@ -28,7 +28,7 @@
 - [x] Add bounded XEX2 fixed-header and optional-header parser, including file-streaming read path
 - [x] Add common multi-format load-plan model with explicit blockers for XEX, ISO, GOD and STFS
 - [x] Parse ISO9660 primary volume metadata (volume ID, size, block size, root directory extent/size) using bounded descriptor reads; this does not validate Xbox-specific filesystem content
-- [x] Parse ISO9660 directory records and read the root directory with a configurable size cap; recursive traversal and XEX discovery remain pending
+- [x] Parse ISO9660 directory records, read the root directory with a configurable size cap, and locate `.xex` candidates using bounded directory traversal; executable extraction and validation remain pending
 - [ ] Add streaming/container validation; extension recognition alone does not prove a file is a valid game
 - [x] Extend flat guest-memory test buffer with checked byte-range and big-endian 64-bit access
 - [ ] Add GPU command and audio subsystem interfaces
