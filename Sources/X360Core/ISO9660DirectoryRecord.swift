@@ -19,8 +19,7 @@ public struct ISO9660DirectoryRecord: Equatable {
                 offset = min(nextBlock, bytes.count)
                 continue
             }
-            guard recordLength >= 34,
-                  offset + recordLength <= bytes.count else {
+            guard recordLength >= 34, offset + recordLength <= bytes.count else {
                 throw ISO9660DirectoryError.invalidRecordLength
             }
 
@@ -61,17 +60,108 @@ public struct ISO9660DirectoryRecord: Equatable {
         volume: ISO9660VolumeMetadata,
         maximumBytes: UInt32 = 16 * 1_024 * 1_024
     ) throws -> [ISO9660DirectoryRecord] {
-        guard volume.logicalBlockSize > 0 else { throw ISO9660DirectoryError.invalidBlockSize }
-        guard volume.rootDirectorySize <= maximumBytes else { throw ISO9660DirectoryError.directoryTooLarge }
-        let offset = UInt64(volume.rootDirectoryExtent) * UInt64(volume.logicalBlockSize)
-        let end = offset.addingReportingOverflow(UInt64(volume.rootDirectorySize))
-        guard !end.overflow else { throw ISO9660DirectoryError.offsetOverflow }
+        try readDirectory(
+            fileURL: fileURL,
+            extent: volume.rootDirectoryExtent,
+            size: volume.rootDirectorySize,
+            blockSize: volume.logicalBlockSize,
+            maximumBytes: maximumBytes,
+            volumeSpaceSize: volume.volumeSpaceSize
+        )
+    }
+
+    public static func findXEXFiles(
+        fileURL: URL,
+        volume: ISO9660VolumeMetadata,
+        maximumDepth: Int = 8,
+        maximumDirectories: Int = 256,
+        maximumTotalBytes: UInt64 = 64 * 1_024 * 1_024
+    ) throws -> [ISO9660ExecutableCandidate] {
+        guard maximumDepth >= 0, maximumDirectories > 0, maximumTotalBytes > 0 else {
+            throw ISO9660DirectoryError.invalidTraversalLimit
+        }
+        var queue: [(record: ISO9660DirectoryRecord, path: String, depth: Int)] = []
+        let root = try readRootDirectory(fileURL: fileURL, volume: volume)
+        var candidates: [ISO9660ExecutableCandidate] = []
+        var scannedDirectories = 1
+        var totalBytes = UInt64(volume.rootDirectorySize)
+        var visited = Set<UInt32>([volume.rootDirectoryExtent])
+
+        for record in root where record.name != "." && record.name != ".." {
+            let path = record.name
+            if record.isDirectory {
+                queue.append((record, path, 1))
+            } else if record.name.lowercased().hasSuffix(".xex") {
+                candidates.append(ISO9660ExecutableCandidate(path: path, extentLocation: record.extentLocation, dataLength: record.dataLength))
+            }
+        }
+
+        var cursor = 0
+        while cursor < queue.count {
+            let item = queue[cursor]
+            cursor += 1
+            if item.depth > maximumDepth { continue }
+            guard scannedDirectories < maximumDirectories else {
+                throw ISO9660DirectoryError.directoryTraversalLimitExceeded
+            }
+            guard visited.insert(item.record.extentLocation).inserted else { continue }
+
+            let nextTotal = totalBytes.addingReportingOverflow(UInt64(item.record.dataLength))
+            guard !nextTotal.overflow, nextTotal.partialValue <= maximumTotalBytes else {
+                throw ISO9660DirectoryError.totalReadLimitExceeded
+            }
+            totalBytes = nextTotal.partialValue
+            scannedDirectories += 1
+
+            let entries = try readDirectory(
+                fileURL: fileURL,
+                extent: item.record.extentLocation,
+                size: item.record.dataLength,
+                blockSize: volume.logicalBlockSize,
+                maximumBytes: UInt32(min(maximumTotalBytes, UInt64(UInt32.max))),
+                volumeSpaceSize: volume.volumeSpaceSize
+            )
+            for entry in entries where entry.name != "." && entry.name != ".." {
+                let path = item.path + "/" + entry.name
+                if entry.isDirectory {
+                    if item.depth < maximumDepth {
+                        queue.append((entry, path, item.depth + 1))
+                    }
+                } else if entry.name.lowercased().hasSuffix(".xex") {
+                    candidates.append(ISO9660ExecutableCandidate(
+                        path: path,
+                        extentLocation: entry.extentLocation,
+                        dataLength: entry.dataLength
+                    ))
+                }
+            }
+        }
+        return candidates
+    }
+
+    private static func readDirectory(
+        fileURL: URL,
+        extent: UInt32,
+        size: UInt32,
+        blockSize: UInt16,
+        maximumBytes: UInt32,
+        volumeSpaceSize: UInt32
+    ) throws -> [ISO9660DirectoryRecord] {
+        guard blockSize > 0 else { throw ISO9660DirectoryError.invalidBlockSize }
+        guard size <= maximumBytes else { throw ISO9660DirectoryError.directoryTooLarge }
+        let blockCount = (UInt64(size) + UInt64(blockSize) - 1) / UInt64(blockSize)
+        let endBlock = UInt64(extent).addingReportingOverflow(blockCount)
+        guard !endBlock.overflow, endBlock.partialValue <= UInt64(volumeSpaceSize) else {
+            throw ISO9660DirectoryError.extentOutsideVolume
+        }
+        let offset = UInt64(extent) * UInt64(blockSize)
+        let endOffset = offset.addingReportingOverflow(UInt64(size))
+        guard !endOffset.overflow else { throw ISO9660DirectoryError.offsetOverflow }
 
         let handle = try FileHandle(forReadingFrom: fileURL)
         defer { try? handle.close() }
         try handle.seek(toOffset: offset)
-        guard let data = try handle.read(upToCount: Int(volume.rootDirectorySize)),
-              data.count == Int(volume.rootDirectorySize) else {
+        guard let data = try handle.read(upToCount: Int(size)), data.count == Int(size) else {
             throw ISO9660DirectoryError.truncatedDirectory
         }
         return try parseRecords(data)
@@ -91,6 +181,12 @@ public struct ISO9660DirectoryRecord: Equatable {
     }
 }
 
+public struct ISO9660ExecutableCandidate: Equatable {
+    public let path: String
+    public let extentLocation: UInt32
+    public let dataLength: UInt32
+}
+
 public enum ISO9660DirectoryError: Error, Equatable {
     case invalidRecordLength
     case invalidFileIdentifier
@@ -99,4 +195,8 @@ public enum ISO9660DirectoryError: Error, Equatable {
     case directoryTooLarge
     case offsetOverflow
     case truncatedDirectory
+    case extentOutsideVolume
+    case invalidTraversalLimit
+    case directoryTraversalLimitExceeded
+    case totalReadLimitExceeded
 }
