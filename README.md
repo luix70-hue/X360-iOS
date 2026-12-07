@@ -1,50 +1,43 @@
 # X360-iOS
 
-**X360-iOS** is an experimental, open-source research project exploring an iPhone-focused Xbox 360 emulator application.
+**X360-iOS** is an experimental iPhone-focused Xbox 360 emulator application project.
 
-> **Status: early prototype.** This repository does not currently boot the Xbox 360 system or run commercial games. Its Swift core contains research building blocks and metadata readers, not a complete emulator.
+> **Status: early prototype.** The SwiftUI app does not currently boot Xbox 360 or run commercial games.
 
 ## Project direction
 
-Rather than recreate the entire Xbox 360 stack in Swift, X360-iOS is preparing to use the native XeniOS/Xenia engine as its eventual execution backend while retaining its own SwiftUI application, library, import workflow, and content organization.
+We are reusing the native XeniOS/Xenia project rather than rebuilding the Xbox 360 emulator from scratch in Swift. The upstream source is pinned and a reproducible macOS build script is available in [the XeniOS build guide](Documentation/XENIOS_UPSTREAM.md).
 
-See [the XeniOS integration plan](Documentation/XENIOS_INTEGRATION.md). A Swift backend boundary and tests have been added, but **the native XeniOS C++ engine is not linked yet**. The app cannot launch games.
+The upstream C++ engine is **not yet linked** into our SwiftUI app. XeniOS currently builds as its own iOS application, so the next integration stage is to use it as the native host and port our library and DLC-management features into it, or later extract a reusable engine framework.
 
-## Current scope
+## Current work
 
-- Swift package and initial SwiftUI dashboard prototype.
-- Starter PowerPC interpreter and Xenon CPU topology model; not a complete CPU implementation.
-- Bounds-checked guest memory.
-- Metadata readers and discovery for XEX2, ISO9660, STFS, and common Xbox 360 content directory markers.
-- Initial library and DLC-package organization UI; no actual DLC extraction, installation, or activation.
-- A tested engine-backend interface designed to isolate a future Objective-C++/C++ XeniOS bridge.
+- Initial SwiftUI dashboard, game library, file importer, and DLC-package organization prototype.
+- Metadata-only XEX2, ISO9660, and STFS readers.
+- Bounded ISO directory traversal and XEX candidate discovery.
+- A tested Swift backend boundary for a possible future native bridge.
+- Pinned XeniOS source revision and a macOS build script.
 
-## Important technical reality
+## Important constraints
 
-A real Xbox 360 emulator needs accurate CPU/JIT execution, GPU, audio, kernel services, timing, memory-mapped devices, and storage. Those components are not implemented by this Swift prototype. Recognizing a file or finding an XEX candidate does not make it executable. A 400 GiB metadata ceiling is not a promise that a 400 GiB game can be stored or run on an iPhone.
+Current XeniOS iPhone/iPad documentation requires iOS/iPadOS 26 and lists A16-class hardware as its lowest tested tier. Running games also requires JIT setup. XeniOS is experimental and compatibility varies by device and title. The existing SwiftUI target still declares iOS 15 and has not been reconciled with these requirements.
 
-XeniOS is itself experimental and has platform requirements that differ from this app's current iOS 15 deployment target. Its current iPhone/iPad documentation specifies iOS/iPadOS 26 and A16-class hardware as its lowest tested tier, and game execution requires JIT setup. These constraints must be reconciled before integration or compatibility claims.
+Recognizing a file or finding an XEX candidate does not make it executable. DLC markers and package metadata do not mean DLC has been extracted, installed, or activated.
 
 ## Repository layout
 
-- `Sources/X360Core/` — experimental core building blocks and backend interface.
+- `Sources/X360Core/` — experimental Swift core and backend boundary.
 - `Tests/X360CoreTests/` — automated tests.
-- `Documentation/ROADMAP.md` — staged development plan.
-- `Documentation/XENIOS_INTEGRATION.md` — native engine integration design.
-- `iOSApp/` — initial SwiftUI dashboard prototype.
+- `Documentation/` — roadmap and native integration notes.
+- `scripts/build-xenios-ios.sh` — fetch and build the pinned upstream XeniOS iOS app on macOS.
+- `iOSApp/` — initial SwiftUI prototype.
 
-## Build and test
-
-With Swift 5.9 or newer:
+## Swift tests
 
 ```sh
 swift test
 ```
 
-## Legal and preservation notes
+## Legal notes
 
-This project does not include Xbox 360 firmware, copyrighted game data, keys, or proprietary SDK material. Use only software and system files you are legally permitted to use. Any future XeniOS-derived distribution must preserve applicable BSD license notices and disclaimers.
-
-## Next milestones
-
-See [the roadmap](Documentation/ROADMAP.md).
+Use only game files and system software you are legally permitted to use. Any XeniOS-derived redistribution must preserve BSD-3-Clause notices and disclaimers.
