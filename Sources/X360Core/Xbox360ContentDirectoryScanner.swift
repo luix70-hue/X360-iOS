@@ -13,6 +13,7 @@ public struct Xbox360ContentPathInfo: Equatable {
 }
 
 /// Classifies Xbox 360 content directory markers from a path only.
+/// Both POSIX and Windows separators are accepted; no package is installed or modified.
 public enum Xbox360ContentDirectoryScanner {
     private static let markers: [String: Xbox360ContentKind] = [
         "00000002": .downloadableContent,
@@ -21,11 +22,19 @@ public enum Xbox360ContentDirectoryScanner {
     ]
 
     public static func inspect(path: String) -> Xbox360ContentPathInfo? {
-        let components = path.split(separator: "/").map { String($0).uppercased() }
+        let normalizedPath = path.replacingOccurrences(of: "\\", with: "/")
+        let components = normalizedPath
+            .split(separator: "/", omittingEmptySubsequences: true)
+            .map { String($0).uppercased() }
+
         for index in components.indices.reversed() {
             guard let kind = markers[components[index]] else { continue }
             guard index > 0, let titleID = normalizedTitleID(components[index - 1]) else { continue }
-            return Xbox360ContentPathInfo(kind: kind, titleID: titleID, contentDirectory: components[index])
+            return Xbox360ContentPathInfo(
+                kind: kind,
+                titleID: titleID,
+                contentDirectory: components[index]
+            )
         }
         return nil
     }
