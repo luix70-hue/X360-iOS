@@ -44,7 +44,7 @@ final class ISO9660DirectoryTests: XCTestCase {
 
     func testReadsRootDirectoryAtDeclaredExtent() throws {
         let entry = makeRecord(name: "default.xex;1", extent: 77, size: 9_216, flags: 0)
-        var image = [UInt8](repeating: 0, count: 12 * 2_048)
+        var image = [UInt8](repeating: 0, count: 20 * 2_048)
         image.replaceSubrange((10 * 2_048)..<(10 * 2_048 + entry.count), with: entry)
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".iso")
         try Data(image).write(to: url)
@@ -52,7 +52,7 @@ final class ISO9660DirectoryTests: XCTestCase {
 
         let volume = ISO9660VolumeMetadata(
             volumeIdentifier: "TEST",
-            volumeSpaceSize: 12,
+            volumeSpaceSize: 20,
             logicalBlockSize: 2_048,
             rootDirectoryExtent: 10,
             rootDirectorySize: 2_048
