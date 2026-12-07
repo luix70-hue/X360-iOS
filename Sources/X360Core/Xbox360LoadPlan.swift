@@ -23,12 +23,11 @@ public struct Xbox360LoadPlan: Equatable {
     public var canExecute: Bool { false }
 
     public static func prepare(url: URL) throws -> Xbox360LoadPlan {
-        let inspection = try? GameFileInspector.inspect(url: url)
-        let format = Xbox360GameFormatInspector.inspect(url: url)
+        let inspection = Xbox360GameFormatInspector.inspect(url: url)
 
-        switch format.format {
+        switch inspection.format {
         case .xex:
-            let header = format.isRecognized ? try XEX2Header.parse(fileURL: url) : nil
+            let header = inspection.isRecognized ? try XEX2Header.parse(fileURL: url) : nil
             return Xbox360LoadPlan(
                 format: .xex,
                 inspection: inspection,
