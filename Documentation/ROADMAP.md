@@ -47,7 +47,8 @@
 - [x] Add a reproducible macOS script to build the pinned upstream iOS target
 - [ ] Run the upstream native build on a Mac and verify output
 - [ ] Choose the native-host porting path or extract a reusable Xenia engine framework
-- [ ] Port X360-iOS library, cover art, metadata, and DLC management into the native host
+- [x] Map the pinned native library, file-import, artwork, per-game actions, storage, and DLC-management implementations
+- [ ] Port X360-iOS branding and selected presentation into the native host while preserving its working engine-backed flows
 - [ ] Implement a real Objective-C++ bridge only if a stable framework boundary is created
 - [ ] Reconcile iOS 26, JIT, entitlements, signing, memory, and hardware constraints
 - [ ] Validate graphics, audio, storage, startup, shutdown, and title compatibility on devices
