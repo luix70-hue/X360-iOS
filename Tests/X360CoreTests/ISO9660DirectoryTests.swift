@@ -59,6 +59,8 @@ final class ISO9660DirectoryTests: XCTestCase {
         )
         let entries = try ISO9660DirectoryRecord.readRootDirectory(fileURL: url, volume: volume)
         XCTAssertEqual(entries.first?.name, "default.xex")
+        let candidates = try ISO9660DirectoryRecord.findXEXFiles(fileURL: url, volume: volume)
+        XCTAssertEqual(candidates.first?.path, "default.xex")
     }
 
     private func makeRecord(name: String, extent: UInt32, size: UInt32, flags: UInt8) -> [UInt8] {
