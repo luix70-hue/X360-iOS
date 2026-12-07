@@ -22,17 +22,14 @@ public struct Xbox360LoadPlan: Equatable {
     public static func prepare(url: URL) throws -> Xbox360LoadPlan {
         let inspection = try? GameFileInspector.inspect(url: url)
         let format = Xbox360GameFormatInspector.inspect(url: url)
-        var parsedHeader: XEX2Header?
 
         switch format.format {
         case .xex:
-            if format.isRecognized {
-                parsedHeader = try XEX2Header.parse(fileURL: url)
-            }
+            let header = format.isRecognized ? try XEX2Header.parse(fileURL: url) : nil
             return Xbox360LoadPlan(
                 format: .xex,
                 inspection: inspection,
-                xexHeader: parsedHeader,
+                xexHeader: header,
                 stfsMetadata: nil,
                 blocker: .xexImageTransformationRequired
             )
@@ -49,13 +46,16 @@ public struct Xbox360LoadPlan: Equatable {
                 format: .god,
                 inspection: inspection,
                 xexHeader: nil,
-                blocker: .godSegmentIndexRequired
+                stfsMetadata: nil,
+                blocker: .gamesOnDemandSegmentIndexRequired
             )
         case .stfs:
+            let metadata = format.isRecognized ? try? STFSMetadata.parse(fileURL: url) : nil
             return Xbox360LoadPlan(
                 format: .stfs,
                 inspection: inspection,
                 xexHeader: nil,
+                stfsMetadata: metadata,
                 blocker: .stfsMetadataAndTrustValidationRequired
             )
         case .unknown:
@@ -63,6 +63,7 @@ public struct Xbox360LoadPlan: Equatable {
                 format: .unknown,
                 inspection: inspection,
                 xexHeader: nil,
+                stfsMetadata: nil,
                 blocker: .unsupportedOrUnrecognizedFormat
             )
         }
