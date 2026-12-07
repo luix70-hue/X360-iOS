@@ -2,73 +2,81 @@
 
 ## Decision
 
-X360-iOS will keep its SwiftUI application, library, file import flow, metadata
-inspectors, and DLC organization layer. The long-term execution backend will
-be an adapter around the native XeniOS/Xenia engine, rather than a second
-complete Xbox 360 emulator written from scratch in Swift.
+X360-iOS will reuse the native XeniOS/Xenia implementation rather than
+attempting to recreate the Xbox 360 CPU, GPU, audio, kernel, and virtual
+filesystem in Swift. The Swift project remains useful as a prototype for
+library management, metadata inspection, and DLC organization.
 
-Upstream project: https://github.com/xenios-jp/XeniOS
+Upstream: https://github.com/xenios-jp/XeniOS
+Pinned source revision: `76d9d58c216d521abc9317c9d6d707f7b8f9bc27`.
+See [the pinned build instructions](XENIOS_UPSTREAM.md).
+
+## Architecture findings
 
 XeniOS is an Apple-focused C++ fork of Xenia. Its documented architecture
 includes a PowerPC-to-ARM64 JIT pipeline, a Xenos GPU command processor with a
 Metal backend, XMA audio decoding, Xbox kernel/XAM high-level emulation, and a
 virtual filesystem for ISO, XEX, ZAR, and XContent/STFS/SVOD/GOD containers.
 
-## Important compatibility constraints
+The upstream iOS CMake target is an application (`xenia-app`), not a ready-made
+iOS framework. Its iOS entry point is Objective-C++ and it links the Xenia CPU,
+GPU/Metal, APU, kernel, VFS, HID, and UI targets directly into the app.
+Consequently, a Swift `import` or simple package dependency cannot integrate
+the engine. A genuine framework extraction would be a substantial upstream
+refactor.
 
-- This repository currently targets iOS 15. XeniOS's current iPhone/iPad
-  documentation specifies iOS/iPadOS 26 and A16-class hardware as its lowest
-  tested tier. These requirements must be reconciled before claiming that the
-  engine can run on this app's deployment target or older devices.
-- XeniOS game execution requires JIT. Its current setup documentation
-  describes device- and OS-dependent runtime setup. The app must report
-  missing prerequisites rather than presenting a game as launchable.
-- XeniOS is experimental. Compatibility and performance vary by title and
-  device; integration does not guarantee that a particular game will boot.
-- The native C++ engine is not a Swift Package dependency. A real integration
-  needs a pinned upstream revision, build-system integration, an Objective-C++
-  bridge, iOS-specific build settings, and physical-device validation.
-- Do not copy only the app shell or treat our Swift metadata parser as the
-  XeniOS execution engine.
+**Chosen first integration path:** build and pin the upstream XeniOS iOS app as
+the native host, then port X360-iOS features (library organization, metadata
+views, and DLC workflow) into that host. Keep the Swift backend contract as a
+possible future boundary if the engine is later extracted into a stable API.
 
-## Integration boundary added in X360-iOS
+## Build path added
 
-`Sources/X360Core/EngineBackend.swift` defines:
-- `Xbox360EngineBackend`, the backend contract consumed by Swift code.
-- `XeniOSNativeBridge`, the Objective-C++/C++ adapter contract.
-- `XeniOSEngineBackend`, which delegates only when a native bridge is injected.
-- Explicit preparation states: ready, runtime setup required, unsupported,
-  and unavailable.
+`scripts/build-xenios-ios.sh`:
+- Requires macOS and Xcode/native build tools.
+- Clones or reuses XeniOS under `.build/XeniOS`.
+- Checks out the exact pinned commit.
+- Initializes all recursive upstream submodules.
+- Runs the upstream documented iOS debug build command.
 
-No native bridge is linked yet. The default adapter returns unavailable; it
-cannot launch games. Unit tests verify this and verify delegation through a
-test bridge.
+This builds the upstream app separately. It does not yet link XeniOS into the
+existing SwiftUI app, sign/install an IPA, or enable JIT.
+
+## Platform constraints
+
+- This repository's existing SwiftUI target currently declares iOS 15.
+- Current XeniOS iPhone/iPad documentation requires iOS/iPadOS 26 and lists
+  A16-class hardware as its lowest tested tier.
+- Running games requires JIT setup; app installation alone is not enough.
+- XeniOS is experimental; title compatibility and performance vary.
+- Do not claim compatibility with older iPhones without physical-device tests.
 
 ## Integration sequence
 
-1. Pin and review an upstream XeniOS commit and its BSD-3-Clause notices.
-2. Confirm upstream build prerequisites and iOS target settings.
-3. Add the native engine as a separately built target or reproducible source
-   dependency; do not vendor a moving branch without a pinned revision.
-4. Implement a narrow Objective-C++ bridge for initialization, game
-   preparation, runtime diagnostics, and shutdown.
-5. Connect the bridge to `XeniOSEngineBackend`; keep SwiftUI independent of C++.
-6. Reconcile deployment target, JIT requirements, entitlements, memory limits,
-   and supported hardware with Apple's signing/runtime rules.
-7. Test with homebrew or legally dumped user-owned content, then publish
-   per-device and per-title compatibility results.
+1. [x] Pin the upstream XeniOS revision and review its build/dependency graph.
+2. [x] Add a reproducible script for the upstream iOS debug build.
+3. [ ] Run the native build on a Mac and capture actual build results.
+4. [ ] Decide whether to port our SwiftUI features into the XeniOS host or
+   extract the Xenia engine targets into a reusable framework.
+5. [ ] Implement a real native bridge only after the upstream API boundary is
+   defined; do not ship a placeholder as if it were an engine.
+6. [ ] Reconcile iOS deployment target, JIT requirements, entitlements, memory
+   limits, signing, and supported devices.
+7. [ ] Port library metadata, cover art, and DLC organization without claiming
+   DLC is installed until the actual content pipeline is implemented.
+8. [ ] Validate startup, shutdown, storage, graphics, audio, and compatibility
+   on physical devices using legally obtained content.
 
 ## Licensing and provenance
 
-XeniOS documents that it inherits the upstream Xenia BSD license. Before
-redistributing source or binaries, retain applicable copyright, license, and
-disclaimer notices, and do not imply endorsement by upstream contributors.
-Record the exact upstream commit and all local modifications.
+XeniOS documents BSD-3-Clause licensing. Any source or binary distribution
+derived from it must retain the applicable copyright notice, conditions, and
+disclaimer. Record the exact upstream commit and all local modifications.
 
-## Not included yet
+## Not implemented yet
 
-- No XeniOS C++ source has been copied or linked into this repository.
-- No native Objective-C++ bridge implementation exists yet.
-- No JIT setup, kernel, GPU, audio, or game execution has been added by this
-  integration scaffold.
-- Existing XEX/ISO/STFS readers remain metadata and discovery tools only.
+- The upstream C++ engine is not linked into the current SwiftUI target.
+- No Objective-C++ engine bridge has been implemented.
+- The build script has not been run on a Mac in this environment.
+- No game execution, DLC extraction/installation, or device compatibility is
+  claimed by this integration work.
