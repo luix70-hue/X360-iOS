@@ -22,7 +22,7 @@
 - [ ] Define the console memory map from documented sources
 - [x] Add metadata-only game-file inspection for ISO, XEX, GOD, CON, LIVE, and PIRS extensions (up to a configurable 400 GiB limit)
 - [x] Separate CON/LIVE/PIRS package files from standalone games in the iOS library (container contents remain unverified)
-- [x] Recognize Xbox 360 content directory markers for DLC (00000002), title updates (000B0000), and saved games (00000001), and capture the adjacent title ID when present
+- [x] Recognize Xbox 360 content directory markers for DLC (`00000002`), title updates (`000B0000`), and saved games (`00000001`), and capture the adjacent title ID when present
 - [x] Parse fixed STFS header fields (signature label, content type, and title ID) with bounded reads; this is metadata only
 - [ ] Validate STFS block tables, hashes, signatures, and license/trust state without bypasses
 - [x] Add bounded XEX2 fixed-header and optional-header parser, including file-streaming read path
@@ -41,8 +41,17 @@
 - [ ] Measure performance on real supported Apple hardware
 - [ ] Investigate signing, packaging, and iOS platform constraints
 
+## Stage 5 — XeniOS engine integration
+- [x] Research XeniOS architecture, license, and documented iOS prerequisites
+- [x] Define a Swift engine-backend contract and Objective-C++ bridge boundary
+- [x] Add tests proving the XeniOS adapter reports unavailable until a native bridge is connected
+- [ ] Pin an upstream XeniOS revision and review its build/dependency graph
+- [ ] Add a reproducible native C++ build target for the supported iOS configuration
+- [ ] Implement and test the Objective-C++ bridge
+- [ ] Reconcile iOS deployment target, JIT requirements, entitlements, and supported devices
+- [ ] Connect library imports to native engine preparation and runtime diagnostics
+- [ ] Validate startup, shutdown, storage, graphics, audio, and per-title compatibility on physical devices
+
 ## Scope and limitations
-This repository is an experimental research project, not a working Xbox 360
-emulator. It currently contains foundational data structures and a small, incomplete PowerPC instruction interpreter. It cannot
-boot the Xbox 360 dashboard or run commercial games. Compatibility, accuracy,
-and performance must be demonstrated by tests rather than assumed.
+
+This repository remains an experimental research project, not a working Xbox 360 emulator. The Swift core contains foundational data structures, a small incomplete PowerPC interpreter, bounded metadata readers, and an unconnected engine adapter. It cannot boot the Xbox 360 dashboard or run commercial games. The XeniOS C++ engine is not currently part of this repository. Compatibility, accuracy, and performance must be demonstrated by tests rather than assumed.
