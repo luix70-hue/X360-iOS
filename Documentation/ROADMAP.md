@@ -23,7 +23,8 @@
 - [x] Add metadata-only game-file inspection for ISO, XEX, GOD, CON, LIVE, and PIRS extensions (up to a configurable 400 GiB limit)
 - [x] Separate CON/LIVE/PIRS package files from standalone games in the iOS library (container contents remain unverified)
 - [x] Recognize Xbox 360 content directory markers for DLC (00000002), title updates (000B0000), and saved games (00000001), and capture the adjacent title ID when present
-- [x] Parse fixed STFS header fields (signature label, content type, and title ID) with bounded reads; this is metadata only\n- [ ] Validate STFS block tables, hashes, signatures, and license/trust state without bypasses
+- [x] Parse fixed STFS header fields (signature label, content type, and title ID) with bounded reads; this is metadata only
+- [ ] Validate STFS block tables, hashes, signatures, and license/trust state without bypasses
 - [x] Add bounded XEX2 fixed-header and optional-header parser, including file-streaming read path
 - [x] Add common multi-format load-plan model with explicit blockers for XEX, ISO, GOD and STFS
 - [ ] Add streaming/container validation; extension recognition alone does not prove a file is a valid game
