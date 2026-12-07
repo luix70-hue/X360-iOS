@@ -12,6 +12,7 @@ public struct Xbox360LoadPlan: Equatable {
     public let format: Xbox360GameFormat
     public let inspection: Xbox360GameInspection?
     public let xexHeader: XEX2Header?
+    public let stfsMetadata: STFSMetadata?
     public let blocker: Xbox360LoadBlocker
 
     /// False until the complete system loader, kernel services and execution
@@ -32,6 +33,7 @@ public struct Xbox360LoadPlan: Equatable {
                 format: .xex,
                 inspection: inspection,
                 xexHeader: parsedHeader,
+                stfsMetadata: nil,
                 blocker: .xexImageTransformationRequired
             )
         case .iso:
@@ -39,6 +41,7 @@ public struct Xbox360LoadPlan: Equatable {
                 format: .iso,
                 inspection: inspection,
                 xexHeader: nil,
+                stfsMetadata: nil,
                 blocker: .isoFilesystemAndExecutableDiscoveryRequired
             )
         case .god:
