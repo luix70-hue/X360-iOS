@@ -13,6 +13,7 @@ public struct Xbox360LoadPlan: Equatable {
     public let inspection: Xbox360GameInspection?
     public let xexHeader: XEX2Header?
     public let isoMetadata: ISO9660VolumeMetadata?
+    public let isoRootEntries: [ISO9660DirectoryRecord]?
     public let stfsMetadata: STFSMetadata?
     public let blocker: Xbox360LoadBlocker
 
@@ -32,16 +33,21 @@ public struct Xbox360LoadPlan: Equatable {
                 inspection: inspection,
                 xexHeader: header,
                 isoMetadata: nil,
+                isoRootEntries: nil,
                 stfsMetadata: nil,
                 blocker: .xexImageTransformationRequired
             )
         case .iso:
             let metadata = format.isRecognized ? try? ISO9660VolumeMetadata.parse(fileURL: url) : nil
+            let entries = metadata.flatMap {
+                try? ISO9660DirectoryRecord.readRootDirectory(fileURL: url, volume: $0)
+            }
             return Xbox360LoadPlan(
                 format: .iso,
                 inspection: inspection,
                 xexHeader: nil,
                 isoMetadata: metadata,
+                isoRootEntries: entries,
                 stfsMetadata: nil,
                 blocker: .isoFilesystemAndExecutableDiscoveryRequired
             )
@@ -51,6 +57,7 @@ public struct Xbox360LoadPlan: Equatable {
                 inspection: inspection,
                 xexHeader: nil,
                 isoMetadata: nil,
+                isoRootEntries: nil,
                 stfsMetadata: nil,
                 blocker: .gamesOnDemandSegmentIndexRequired
             )
@@ -61,6 +68,7 @@ public struct Xbox360LoadPlan: Equatable {
                 inspection: inspection,
                 xexHeader: nil,
                 isoMetadata: nil,
+                isoRootEntries: nil,
                 stfsMetadata: metadata,
                 blocker: .stfsMetadataAndTrustValidationRequired
             )
@@ -70,6 +78,7 @@ public struct Xbox360LoadPlan: Equatable {
                 inspection: inspection,
                 xexHeader: nil,
                 isoMetadata: nil,
+                isoRootEntries: nil,
                 stfsMetadata: nil,
                 blocker: .unsupportedOrUnrecognizedFormat
             )
