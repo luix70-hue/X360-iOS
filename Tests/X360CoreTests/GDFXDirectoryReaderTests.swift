@@ -47,7 +47,7 @@ final class GDFXDirectoryReaderTests: XCTestCase {
     }
 
     func testRejectsCyclicDirectoryTreeLinks() throws {
-        let url = try makeDiscImage(leftNode: 0)
+        let url = try makeDiscImage(leftNode: 6)
         defer { try? FileManager.default.removeItem(at: url) }
 
         let volume = try GDFXVolumeMetadata.parse(fileURL: url)
@@ -83,6 +83,17 @@ final class GDFXDirectoryReaderTests: XCTestCase {
         let name = Array("default.xex".utf8)
         bytes[rootOffset + 13] = UInt8(name.count)
         bytes.replaceSubrange((rootOffset + 14)..<(rootOffset + 14 + name.count), with: name)
+
+        if leftNode != 0 {
+            let secondEntry = rootOffset + Int(leftNode) * 4
+            putLittleEndian(leftNode, into: &bytes, at: secondEntry)
+            putLittleEndian(UInt16(0), into: &bytes, at: secondEntry + 2)
+            putLittleEndian(fileSector, into: &bytes, at: secondEntry + 4)
+            putLittleEndian(fileSize, into: &bytes, at: secondEntry + 8)
+            bytes[secondEntry + 12] = 0
+            bytes[secondEntry + 13] = 1
+            bytes[secondEntry + 14] = 0x62
+        }
 
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
