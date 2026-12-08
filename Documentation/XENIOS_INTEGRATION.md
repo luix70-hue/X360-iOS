@@ -59,16 +59,16 @@ existing SwiftUI app, sign/install an IPA, or enable JIT.
 
 1. [x] Pin the upstream XeniOS revision and review its build/dependency graph.
 2. [x] Add a reproducible script for the upstream iOS debug build.
-3. [ ] Run the native build on a Mac and capture actual build results.
-4. [ ] Decide whether to port our SwiftUI features into the XeniOS host or
+3. [x] Expand the native build script to run the documented shader-tool and iOS setup steps (execution on a Mac remains pending).\n4. [ ] Run the native build on a Mac and capture actual build results.
+5. [ ] Decide whether to port our SwiftUI features into the XeniOS host or
    extract the Xenia engine targets into a reusable framework.
-5. [ ] Implement a real native bridge only after the upstream API boundary is
+6. [ ] Implement a real native bridge only after the upstream API boundary is
    defined; do not ship a placeholder as if it were an engine.
-6. [ ] Reconcile iOS deployment target, JIT requirements, entitlements, memory
+7. [ ] Reconcile iOS deployment target, JIT requirements, entitlements, memory
    limits, signing, and supported devices.
-7. [ ] Port library metadata, cover art, and DLC organization without claiming
+8. [ ] Port library metadata, cover art, and DLC organization without claiming
    DLC is installed until the actual content pipeline is implemented.
-8. [ ] Validate startup, shutdown, storage, graphics, audio, and compatibility
+9. [ ] Validate startup, shutdown, storage, graphics, audio, and compatibility
    on physical devices using legally obtained content.
 
 ## Licensing and provenance
