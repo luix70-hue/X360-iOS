@@ -19,6 +19,23 @@ final class GDFXDirectoryReaderTests: XCTestCase {
         XCTAssertEqual(executable.name, "default.xex")
     }
 
+    func testLoadPlanParsesEmbeddedDefaultXEXHeader() throws {
+        let url = try makeDiscImage(fileSize: 24)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        var xex = [UInt8](repeating: 0, count: 24)
+        xex.replaceSubrange(0..<4, with: Array("XEX2".utf8))
+        let handle = try FileHandle(forWritingTo: url)
+        try handle.seek(toOffset: 41 * 2_048)
+        try handle.write(contentsOf: Data(xex))
+        try handle.close()
+
+        let plan = try Xbox360LoadPlan.prepare(url: url)
+        XCTAssertEqual(plan.gdfxDefaultXEX?.name, "default.xex")
+        XCTAssertNotNil(plan.gdfxDefaultXEXHeader)
+        XCTAssertFalse(plan.canExecute)
+    }
+
     func testRejectsFileEntryWhoseDataRunsPastImageEnd() throws {
         let url = try makeDiscImage(fileSector: 500, fileSize: 64, padFile: false)
         defer { try? FileManager.default.removeItem(at: url) }
