@@ -43,12 +43,20 @@ public struct ISO9660VolumeMetadata: Equatable {
         }
         let rootExtent = try pairedUInt32(b, littleOffset: 158, bigOffset: 162)
         let rootSize = try pairedUInt32(b, littleOffset: 166, bigOffset: 170)
-        guard b[188] == 1, b[189] == 0 else {
+        guard b[188] == 1, b[189] == 0, (b[181] & 0x02) != 0 else {
             throw ISO9660MetadataError.invalidRootDirectoryRecord
         }
 
         let rawIdentifier = String(decoding: b[40..<72], as: UTF8.self)
         let identifier = rawIdentifier.trimmingCharacters(in: CharacterSet(charactersIn: " \0"))
+        guard blockSize > 0, volumeSpace > 0 else {
+            throw ISO9660MetadataError.invalidVolumeGeometry
+        }
+        let rootBlockCount = (UInt64(rootSize) + UInt64(blockSize) - 1) / UInt64(blockSize)
+        let rootEnd = UInt64(rootExtent).addingReportingOverflow(rootBlockCount)
+        guard !rootEnd.overflow, rootEnd.partialValue <= UInt64(volumeSpace) else {
+            throw ISO9660MetadataError.rootDirectoryOutsideVolume
+        }
         return ISO9660VolumeMetadata(
             volumeIdentifier: identifier,
             volumeSpaceSize: volumeSpace,
@@ -85,5 +93,7 @@ public enum ISO9660MetadataError: Error, Equatable {
     case invalidDescriptor
     case primaryVolumeDescriptorNotFound
     case invalidRootDirectoryRecord
+    case invalidVolumeGeometry
+    case rootDirectoryOutsideVolume
     case mismatchedEndianFields
 }
