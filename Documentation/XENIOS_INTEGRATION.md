@@ -38,11 +38,12 @@ The pinned upstream repository is now recorded as a Git submodule at `vendor/Xen
 
 `scripts/build-xenios-ios.sh` now:
 - Requires macOS, Xcode, CMake, Ninja, Python 3.14+, and the documented Python build modules (`meson`, `mako`, `pyyaml`, `packaging`).
-- Initializes the pinned `vendor/XeniOS` submodule (or accepts an existing checkout through `XENIOS_SOURCE_DIR`).
-- Checks out and verifies the exact pinned commit, then initializes recursive upstream submodules.
-- Runs the upstream Slang setup, Metal Shader Converter setup, iOS CMake setup, and debug build commands in order.
+- Initializes the pinned `vendor/XeniOS` submodule (or accepts an existing checkout through `XENIOS_SOURCE_DIR`), verifies the exact pinned commit, and initializes recursive submodules.
+- Fetches upstream launcher data repositories and prepares Slang and Apple's Metal Shader Converter using the pinned `xb` commands.
+- Configures the actual iOS device target directly with CMake (`CMAKE_SYSTEM_NAME=iOS`, arm64, iPhoneOS SDK, iOS 26.0), builds `xenia-app`, and invokes the upstream IPA packaging script.
+- Allows the build and output directories to be overridden with `XENIOS_BUILD_DIR` and `XENIOS_OUTPUT_DIR`.
 
-This is a more complete build preparation path, but it has **not yet been run on a Mac**. A successful upstream build would still produce the XeniOS app separately; it does not yet link XeniOS into the existing SwiftUI app, sign/install an IPA, or enable JIT.
+This follows the pinned upstream tree's documented CMake iOS path; it has **not yet been executed on a Mac**. Even if it builds successfully, the IPA is currently the native XeniOS host with its original branding. X360-iOS SwiftUI features have not yet been merged into that host.
 
 ## Platform constraints
 
