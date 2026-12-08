@@ -21,6 +21,23 @@ final class ISO9660MetadataTests: XCTestCase {
         }
     }
 
+    func testRejectsRootDirectoryOutsideDeclaredVolume() {
+        var bytes = [UInt8](makeDescriptor())
+        put32(999_999, at: 158, in: &bytes)
+        put32(999_999, at: 162, in: &bytes, bigEndian: true)
+        XCTAssertThrowsError(try ISO9660VolumeMetadata.parsePrimaryVolumeDescriptor(Data(bytes))) { error in
+            XCTAssertEqual(error as? ISO9660MetadataError, .rootDirectoryOutsideVolume)
+        }
+    }
+
+    func testRejectsRootRecordWithoutDirectoryFlag() {
+        var bytes = [UInt8](makeDescriptor())
+        bytes[181] = 0
+        XCTAssertThrowsError(try ISO9660VolumeMetadata.parsePrimaryVolumeDescriptor(Data(bytes))) { error in
+            XCTAssertEqual(error as? ISO9660MetadataError, .invalidRootDirectoryRecord)
+        }
+    }
+
     func testRejectsInvalidRootDirectoryRecord() {
         var bytes = [UInt8](makeDescriptor())
         bytes[156] = 10
@@ -53,6 +70,7 @@ final class ISO9660MetadataTests: XCTestCase {
         put16(2_048, at: 128, in: &b)
         put16(2_048, at: 130, in: &b, bigEndian: true)
         b[156] = 34
+        b[181] = 0x02
         put32(42, at: 158, in: &b)
         put32(42, at: 162, in: &b, bigEndian: true)
         put32(2_048, at: 166, in: &b)
