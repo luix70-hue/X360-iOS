@@ -212,7 +212,7 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 7) {
             Text("DASHBOARD").font(.system(size: 10, weight: .bold, design: .monospaced)).tracking(3).foregroundStyle(.green)
             Text("¿A qué vamos a jugar?").font(.system(size: 27, weight: .bold, design: .rounded))
-            Text("Tu espacio para organizar tus juegos de Xbox 360.")
+            Text("Organiza archivos importados. La consola aún no verifica ni ejecuta los juegos.")
                 .font(.system(size: 13)).foregroundStyle(.white.opacity(0.58))
         }
     }
@@ -220,9 +220,9 @@ struct ContentView: View {
     private var librarySection: some View {
         VStack(alignment: .leading, spacing: 13) {
             HStack {
-                Text("MIS JUEGOS").font(.system(size: 12, weight: .heavy, design: .monospaced)).tracking(2)
+                Text("ARCHIVOS IMPORTADOS").font(.system(size: 12, weight: .heavy, design: .monospaced)).tracking(2)
                 Spacer()
-                Text("\(games.filter { $0.isContentPackage != true }.count) JUEGOS").font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundStyle(.green)
+                Text("\(games.filter { $0.isContentPackage != true && $0.fileURL != nil }.count) ARCHIVOS").font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundStyle(.green)
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
@@ -242,6 +242,9 @@ struct ContentView: View {
                                 .clipShape(RoundedRectangle(cornerRadius: 13))
                                 Text(game.name).font(.system(size: 12, weight: .bold)).lineLimit(1)
                                 Text(game.detail).font(.system(size: 9, weight: .medium, design: .monospaced)).foregroundStyle(.white.opacity(0.5)).lineLimit(1)
+                                Text(game.isContentPackage == true ? "PAQUETE SIN VERIFICAR" : "ARCHIVO SIN VERIFICAR")
+                                    .font(.system(size: 8, weight: .heavy, design: .monospaced))
+                                    .foregroundStyle(.orange)
                             }
                             .padding(9)
                             .frame(width: 160, alignment: .leading)
@@ -296,7 +299,7 @@ struct ContentView: View {
                 Text("\(packages.count) ARCHIVOS").font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundStyle(.green)
             }
             if packages.isEmpty {
-                Text("Importa paquetes .CON, .LIVE o .PIRS. Se mostrarán aquí separados de los juegos.")
+                Text("Paquetes detectados por extensión. Su contenido y compatibilidad aún no están verificados.")
                     .font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
             } else {
                 ForEach(packages) { package in
@@ -315,7 +318,7 @@ struct ContentView: View {
                     }.buttonStyle(.plain)
                 }
             }
-            Text("CON, LIVE y PIRS son contenedores: todavía no se puede confirmar si incluyen Origins, mapas, perfiles u otro contenido.")
+            Text("Detectar .CON, .LIVE o .PIRS no confirma que sean DLC válido ni permite instalarlos todavía.")
                 .font(.system(size: 10)).foregroundStyle(.white.opacity(0.45))
         }
     }
@@ -337,7 +340,7 @@ struct ContentView: View {
                     Text(selectedGame?.name ?? "Sin juego seleccionado").font(.system(size: 17, weight: .bold))
                     Text(selectedGame?.fileURL?.lastPathComponent ?? "Selecciona o importa un archivo")
                         .font(.system(size: 10, design: .monospaced)).foregroundStyle(.white.opacity(0.5)).lineLimit(2)
-                    Text(selectedGame?.fileURL == nil ? "BIBLIOTECA VACÍA" : "ARCHIVO IMPORTADO · NO EJECUTABLE")
+                    Text(selectedGame?.fileURL == nil ? "SIN ARCHIVO" : "SIN VERIFICAR · NO EJECUTABLE")
                         .font(.system(size: 9, weight: .heavy, design: .monospaced)).foregroundStyle(.orange)
                 }
                 Spacer(minLength: 0)
