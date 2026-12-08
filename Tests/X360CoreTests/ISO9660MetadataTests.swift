@@ -15,7 +15,7 @@ final class ISO9660MetadataTests: XCTestCase {
 
     func testRejectsMismatchedEndianVolumeSize() {
         var bytes = [UInt8](makeDescriptor())
-        bytes[84] = 0
+        bytes[87] = 0
         XCTAssertThrowsError(try ISO9660VolumeMetadata.parsePrimaryVolumeDescriptor(Data(bytes))) { error in
             XCTAssertEqual(error as? ISO9660MetadataError, .mismatchedEndianFields)
         }
