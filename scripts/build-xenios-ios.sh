@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PINNED_XENIOS_COMMIT="76d9d58c216d521abc9317c9d6d707f7b8f9bc27"
-XENIOS_DIR="${XENIOS_SOURCE_DIR:-${ROOT_DIR}/.build/XeniOS}"
+XENIOS_DIR="${XENIOS_SOURCE_DIR:-${ROOT_DIR}/vendor/XeniOS}"
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
   echo "error: XeniOS iOS builds require macOS with Xcode." >&2
@@ -17,9 +17,13 @@ for tool in git xcodebuild xcrun cmake ninja python3; do
   fi
 done
 
-if [[ ! -d "${XENIOS_DIR}/.git" ]]; then
-  mkdir -p "$(dirname "${XENIOS_DIR}")"
-  git clone --filter=blob:none https://github.com/xenios-jp/XeniOS.git "${XENIOS_DIR}"
+if [[ -n "${XENIOS_SOURCE_DIR:-}" ]]; then
+  if [[ ! -d "${XENIOS_DIR}/.git" ]]; then
+    mkdir -p "$(dirname "${XENIOS_DIR}")"
+    git clone --filter=blob:none https://github.com/xenios-jp/XeniOS.git "${XENIOS_DIR}"
+  fi
+else
+  git -C "${ROOT_DIR}" submodule update --init --recursive vendor/XeniOS
 fi
 
 echo "Checking out pinned XeniOS revision ${PINNED_XENIOS_COMMIT}"
