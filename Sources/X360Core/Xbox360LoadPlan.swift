@@ -39,7 +39,7 @@ public struct Xbox360LoadPlan: Equatable {
                 blocker: .xexImageTransformationRequired
             )
         case .iso:
-            let metadata = format.isRecognized ? try? ISO9660VolumeMetadata.parse(fileURL: url) : nil
+            let metadata = inspection.isRecognized ? try? ISO9660VolumeMetadata.parse(fileURL: url) : nil
             let entries = metadata.flatMap {
                 try? ISO9660DirectoryRecord.readRootDirectory(fileURL: url, volume: $0)
             }
@@ -68,7 +68,7 @@ public struct Xbox360LoadPlan: Equatable {
                 blocker: .gamesOnDemandSegmentIndexRequired
             )
         case .stfs:
-            let metadata = format.isRecognized ? try? STFSMetadata.parse(fileURL: url) : nil
+            let metadata = inspection.isRecognized ? try? STFSMetadata.parse(fileURL: url) : nil
             return Xbox360LoadPlan(
                 format: .stfs,
                 inspection: inspection,
