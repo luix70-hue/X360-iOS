@@ -29,7 +29,8 @@ Recognizing a file or finding an XEX candidate does not make it executable. DLC 
 - `Sources/X360Core/` — experimental Swift core and backend boundary.
 - `Tests/X360CoreTests/` — automated tests.
 - `Documentation/` — roadmap and native integration notes.
-- `scripts/build-xenios-ios.sh` — fetch and build the pinned upstream XeniOS iOS app on macOS.
+- `scripts/build-xenios-ios.sh` — fetch and build the pinned upstream XeniOS iOS app on macOS, applying X360-iOS bundle naming before IPA packaging.
+- `.github/workflows/xenios-native-ios.yml` — manually dispatched native iOS 26 build that uploads the XeniOS-backed IPA separately from the SwiftUI prototype.
 - `iOSApp/` — initial SwiftUI prototype.
 
 ## Swift tests
