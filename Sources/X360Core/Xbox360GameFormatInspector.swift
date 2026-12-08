@@ -30,7 +30,7 @@ public enum Xbox360GameFormatInspector {
 
         // Xbox 360 retail disc images use the GDFX filesystem, not ISO9660.
         // Check the known GDFX partition locations before the generic ISO path.
-        if let gdfx = try? GDFXVolumeMetadata.parse(fileURL: url) {
+        if (try? GDFXVolumeMetadata.parse(fileURL: url)) != nil {
             return Xbox360GameInspection(
                 format: .gdfx,
                 isRecognized: true,
