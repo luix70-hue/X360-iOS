@@ -19,7 +19,7 @@ jobs:
       - name: Check out X360-iOS and pinned XeniOS submodules
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
 
       - name: Select Xcode and verify iOS SDK
         run: |
@@ -33,7 +33,7 @@ jobs:
               raise SystemExit("XeniOS native build requires the iOS 26 SDK or newer.")
           PY
 
-      - name: Set up Python 3.14
+      - name: Set up Python 3.13
         uses: actions/setup-python@v5
         with:
           python-version: "3.13"
