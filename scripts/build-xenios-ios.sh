@@ -25,7 +25,7 @@ import sys
 if sys.version_info < (3, 13):
     raise SystemExit(
         "error: XeniOS's macOS build dependencies require Python 3.13+; "
-        f"found {sys.version.split()[0]}. Put Python 3.14 first on PATH."
+        f"found {sys.version.split()[0]}. Put Python 3.13+ first on PATH."
     )
 try:
     import mako, mesonbuild, packaging, yaml
@@ -76,20 +76,45 @@ echo "Preparing Apple's Metal Shader Converter"
 
 # Upstream's iOS target is configured directly with CMake; 'xb setup' configures
 # the host macOS build and does not select the iOS SDK.
+echo "Installing Apple's Metal Toolchain required by the iOS Metal backend"
+for attempt in 1 2 3 4 5; do
+  if xcodebuild -downloadComponent MetalToolchain; then
+    break
+  fi
+  if [[ "${attempt}" -eq 5 ]]; then
+    fail "Apple MetalToolchain download failed after 5 attempts"
+  fi
+  sleep $((attempt * 20))
+done
+
+echo "Building the host shader compiler required by the iOS target"
+HOST_BUILD_DIR="${XENIOS_HOST_BUILD_DIR:-${XENIOS_DIR}/build-host}"
+cmake -S . -B "${HOST_BUILD_DIR}" -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build "${HOST_BUILD_DIR}" --target xenia-shader-cc
+HOST_SHADER_COMPILER="$(find "${HOST_BUILD_DIR}" -type f -name xenia-shader-cc -perm -u+x -print -quit)"
+[[ -n "${HOST_SHADER_COMPILER}" ]] || fail "xenia-shader-cc was not produced"
+export XENIA_SHADER_CC="${XENIOS_DIR}/${HOST_SHADER_COMPILER#"${XENIOS_DIR}/"}"
+
 echo "Configuring the arm64 iOS device build"
+mkdir -p "${BUILD_DIR}/lto-objects"
 cmake -S . -B "${BUILD_DIR}" \
   -G "Ninja Multi-Config" \
+  -DCMAKE_EXE_LINKER_FLAGS="-Wl,-object_path_lto,${BUILD_DIR}/lto-objects" \
   -DCMAKE_SYSTEM_NAME=iOS \
-  -DCMAKE_OSX_ARCHITECTURES=arm64 \
   -DCMAKE_OSX_SYSROOT=iphoneos \
-  -DCMAKE_OSX_DEPLOYMENT_TARGET=26.0
+  -DCMAKE_OSX_ARCHITECTURES=arm64 \
+  -DCMAKE_OSX_DEPLOYMENT_TARGET=26.0 \
+  -DCMAKE_CONFIGURATION_TYPES=Release \
+  -DXENIA_BUILD_IOS_TRACE_APP=OFF \
+  -DXENIA_IOS_COMPATIBILITY_DATA_DIR="${XENIOS_DIR}/build/data_repos/game-compatibility" \
+  -DXENIA_IOS_HOST_SHADER_COMPILER="${XENIA_SHADER_CC}"
 
 echo "Building the native XeniOS iOS application"
-cmake --build "${BUILD_DIR}" --config Debug --target xenia-app
+cmake --build "${BUILD_DIR}" --config Release --target xenia-app
 
 # Apply the X360-iOS product name to the native host bundle before packaging.
 # This changes bundle metadata only; upstream engine and launcher code stay intact.
-APP_DIR="${BUILD_DIR}/bin/iOS/Debug"
+APP_DIR="${BUILD_DIR}/bin/iOS/Release"
 APP_BUNDLE="$(find "${APP_DIR}" -maxdepth 1 -type d -name '*.app' -print -quit)"
 [[ -n "${APP_BUNDLE}" ]] || fail "native iOS app bundle not found in ${APP_DIR}"
 INFO_PLIST="${APP_BUNDLE}/Info.plist"
@@ -102,7 +127,7 @@ done
 echo "Packaging the X360-iOS-branded native host as an ad-hoc-signed IPA"
 tools/build_apple_release.sh \
   --out "${OUTPUT_DIR}" \
-  --config debug \
+  --config release \
   --ios-build-dir "${BUILD_DIR}" \
   --ios-bundle-id com.luix70hue.x360ios
 
