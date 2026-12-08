@@ -3,6 +3,7 @@ import Foundation
 public enum Xbox360GameFormat: String, Equatable {
     case xex
     case iso
+    case gdfx
     case god
     case stfs
     case unknown
@@ -25,6 +26,16 @@ public enum Xbox360GameFormatInspector {
                 return Xbox360GameInspection(format: .god, isRecognized: true, detail: "GOD · estructura de carpeta detectada")
             }
             return Xbox360GameInspection(format: .unknown, isRecognized: false, detail: "Carpeta · formato por identificar")
+        }
+
+        // Xbox 360 retail disc images use the GDFX filesystem, not ISO9660.
+        // Check the known GDFX partition locations before the generic ISO path.
+        if let gdfx = try? GDFXVolumeMetadata.parse(fileURL: url) {
+            return Xbox360GameInspection(
+                format: .gdfx,
+                isRecognized: true,
+                detail: "GDFX · sistema de archivos de disco Xbox 360 detectado"
+            )
         }
 
         if let handle = try? FileHandle(forReadingFrom: url) {
