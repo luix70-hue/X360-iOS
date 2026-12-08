@@ -15,6 +15,8 @@ public struct Xbox360LoadPlan: Equatable {
     public let xexHeader: XEX2Header?
     public let isoMetadata: ISO9660VolumeMetadata?
     public let gdfxMetadata: GDFXVolumeMetadata?
+    public let gdfxRootEntries: [GDFXDirectoryEntry]?
+    public let gdfxDefaultXEX: GDFXDirectoryEntry?
     public let isoRootEntries: [ISO9660DirectoryRecord]?
     public let isoExecutableCandidates: [ISO9660ExecutableCandidate]?
     public let stfsMetadata: STFSMetadata?
@@ -36,6 +38,8 @@ public struct Xbox360LoadPlan: Equatable {
                 xexHeader: header,
                 isoMetadata: nil,
                 gdfxMetadata: nil,
+                gdfxRootEntries: nil,
+                gdfxDefaultXEX: nil,
                 isoRootEntries: nil,
                 isoExecutableCandidates: nil,
                 stfsMetadata: nil,
@@ -62,12 +66,25 @@ public struct Xbox360LoadPlan: Equatable {
             )
         case .gdfx:
             let metadata = try? GDFXVolumeMetadata.parse(fileURL: url)
+            let rootEntries = metadata.flatMap { try? GDFXDirectoryReader().readRoot(fileURL: url, volume: $0) }
+            let defaultXEX = rootEntries.flatMap { entries in
+                func find(_ entries: [GDFXDirectoryEntry]) -> GDFXDirectoryEntry? {
+                    for entry in entries {
+                        if !entry.isDirectory && entry.name.caseInsensitiveCompare("default.xex") == .orderedSame { return entry }
+                        if let match = find(entry.children) { return match }
+                    }
+                    return nil
+                }
+                return find(entries)
+            }
             return Xbox360LoadPlan(
                 format: .gdfx,
                 inspection: inspection,
                 xexHeader: nil,
                 isoMetadata: nil,
                 gdfxMetadata: metadata,
+                gdfxRootEntries: rootEntries,
+                gdfxDefaultXEX: defaultXEX,
                 isoRootEntries: nil,
                 isoExecutableCandidates: nil,
                 stfsMetadata: nil,
