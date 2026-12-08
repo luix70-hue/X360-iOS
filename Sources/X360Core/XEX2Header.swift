@@ -18,8 +18,19 @@ public struct XEX2Header: Equatable {
     public var imageBaseAddress: UInt32? { optionalHeaders[0x0001_0201] }
 
     public static func parse(fileURL: URL) throws -> XEX2Header {
+        try parse(fileURL: fileURL, offset: 0)
+    }
+
+    /// Parses an XEX2 header embedded at a bounded offset in a container.
+    public static func parse(fileURL: URL, offset: UInt64) throws -> XEX2Header {
         let handle = try FileHandle(forReadingFrom: fileURL)
         defer { try? handle.close() }
+        let fileSize = try handle.seekToEnd()
+        let (headerEnd, overflow) = offset.addingReportingOverflow(24)
+        guard !overflow, headerEnd <= fileSize else {
+            throw XEX2HeaderError.dataTooSmall
+        }
+        try handle.seek(toOffset: offset)
         guard let fixedHeader = try handle.read(upToCount: 24), fixedHeader.count == 24 else {
             throw XEX2HeaderError.dataTooSmall
         }
