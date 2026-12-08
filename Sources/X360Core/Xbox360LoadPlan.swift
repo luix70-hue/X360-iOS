@@ -17,6 +17,7 @@ public struct Xbox360LoadPlan: Equatable {
     public let gdfxMetadata: GDFXVolumeMetadata?
     public let gdfxRootEntries: [GDFXDirectoryEntry]?
     public let gdfxDefaultXEX: GDFXDirectoryEntry?
+    public let gdfxDefaultXEXHeader: XEX2Header?
     public let isoRootEntries: [ISO9660DirectoryRecord]?
     public let isoExecutableCandidates: [ISO9660ExecutableCandidate]?
     public let stfsMetadata: STFSMetadata?
@@ -40,6 +41,7 @@ public struct Xbox360LoadPlan: Equatable {
                 gdfxMetadata: nil,
                 gdfxRootEntries: nil,
                 gdfxDefaultXEX: nil,
+                gdfxDefaultXEXHeader: nil,
                 isoRootEntries: nil,
                 isoExecutableCandidates: nil,
                 stfsMetadata: nil,
@@ -77,6 +79,9 @@ public struct Xbox360LoadPlan: Equatable {
                 }
                 return find(entries)
             }
+            let defaultXEXHeader = defaultXEX.flatMap { entry in
+                entry.fileOffset.flatMap { try? XEX2Header.parse(fileURL: url, offset: $0) }
+            }
             return Xbox360LoadPlan(
                 format: .gdfx,
                 inspection: inspection,
@@ -85,6 +90,7 @@ public struct Xbox360LoadPlan: Equatable {
                 gdfxMetadata: metadata,
                 gdfxRootEntries: rootEntries,
                 gdfxDefaultXEX: defaultXEX,
+                gdfxDefaultXEXHeader: defaultXEXHeader,
                 isoRootEntries: nil,
                 isoExecutableCandidates: nil,
                 stfsMetadata: nil,
