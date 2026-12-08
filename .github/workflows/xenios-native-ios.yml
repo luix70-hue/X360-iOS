@@ -33,10 +33,15 @@ jobs:
               raise SystemExit("XeniOS native build requires the iOS 26 SDK or newer.")
           PY
 
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
       - name: Install native build tools
         run: |
           brew install cmake ninja
-          python3 -m pip install --user meson mako pyyaml packaging
+          python -m pip install meson mako pyyaml packaging
 
       - name: Verify pinned source and build native XeniOS IPA
         env:
