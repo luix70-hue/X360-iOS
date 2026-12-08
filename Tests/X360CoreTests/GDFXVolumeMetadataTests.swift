@@ -29,7 +29,7 @@ final class GDFXVolumeMetadataTests: XCTestCase {
     }
 
     func testRejectsRootDirectoryOutsideImage() throws {
-        let url = try makeDiscImage(rootSector: 500, rootSize: 13)
+        let url = try makeDiscImage(rootSector: 500, rootSize: 13, padToRoot: false)
         defer { try? FileManager.default.removeItem(at: url) }
 
         XCTAssertThrowsError(try GDFXVolumeMetadata.parse(fileURL: url)) { error in
@@ -49,11 +49,13 @@ final class GDFXVolumeMetadataTests: XCTestCase {
     private func makeDiscImage(
         rootSector: UInt32,
         rootSize: UInt32,
-        extension fileExtension: String = "bin"
+        extension fileExtension: String = "bin",
+        padToRoot: Bool = true
     ) throws -> URL {
         let sectorSize = 2_048
         let rootOffset = Int(rootSector) * sectorSize
-        let fileSize = max(32 * sectorSize + 28, rootOffset + Int(rootSize))
+        let minimumSize = 32 * sectorSize + 28
+        let fileSize = padToRoot ? max(minimumSize, rootOffset + Int(rootSize)) : minimumSize
         var bytes = [UInt8](repeating: 0, count: fileSize)
         let headerOffset = 32 * sectorSize
         bytes.replaceSubrange(headerOffset..<(headerOffset + 20), with: Array("MICROSOFT*XBOX*MEDIA".utf8))
