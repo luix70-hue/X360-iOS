@@ -3,6 +3,7 @@ import Foundation
 public enum Xbox360LoadBlocker: Equatable {
     case xexImageTransformationRequired
     case isoFilesystemAndExecutableDiscoveryRequired
+    case gdfxFilesystemAndExecutableDiscoveryRequired
     case gamesOnDemandSegmentIndexRequired
     case stfsMetadataAndTrustValidationRequired
     case unsupportedOrUnrecognizedFormat
@@ -13,6 +14,7 @@ public struct Xbox360LoadPlan: Equatable {
     public let inspection: Xbox360GameInspection?
     public let xexHeader: XEX2Header?
     public let isoMetadata: ISO9660VolumeMetadata?
+    public let gdfxMetadata: GDFXVolumeMetadata?
     public let isoRootEntries: [ISO9660DirectoryRecord]?
     public let isoExecutableCandidates: [ISO9660ExecutableCandidate]?
     public let stfsMetadata: STFSMetadata?
@@ -33,6 +35,7 @@ public struct Xbox360LoadPlan: Equatable {
                 inspection: inspection,
                 xexHeader: header,
                 isoMetadata: nil,
+                gdfxMetadata: nil,
                 isoRootEntries: nil,
                 isoExecutableCandidates: nil,
                 stfsMetadata: nil,
@@ -51,10 +54,24 @@ public struct Xbox360LoadPlan: Equatable {
                 inspection: inspection,
                 xexHeader: nil,
                 isoMetadata: metadata,
+                gdfxMetadata: nil,
                 isoRootEntries: entries,
                 isoExecutableCandidates: executables,
                 stfsMetadata: nil,
                 blocker: .isoFilesystemAndExecutableDiscoveryRequired
+            )
+        case .gdfx:
+            let metadata = try? GDFXVolumeMetadata.parse(fileURL: url)
+            return Xbox360LoadPlan(
+                format: .gdfx,
+                inspection: inspection,
+                xexHeader: nil,
+                isoMetadata: nil,
+                gdfxMetadata: metadata,
+                isoRootEntries: nil,
+                isoExecutableCandidates: nil,
+                stfsMetadata: nil,
+                blocker: .gdfxFilesystemAndExecutableDiscoveryRequired
             )
         case .god:
             return Xbox360LoadPlan(
@@ -62,6 +79,7 @@ public struct Xbox360LoadPlan: Equatable {
                 inspection: inspection,
                 xexHeader: nil,
                 isoMetadata: nil,
+                gdfxMetadata: nil,
                 isoRootEntries: nil,
                 isoExecutableCandidates: nil,
                 stfsMetadata: nil,
@@ -74,6 +92,7 @@ public struct Xbox360LoadPlan: Equatable {
                 inspection: inspection,
                 xexHeader: nil,
                 isoMetadata: nil,
+                gdfxMetadata: nil,
                 isoRootEntries: nil,
                 isoExecutableCandidates: nil,
                 stfsMetadata: metadata,
@@ -85,6 +104,7 @@ public struct Xbox360LoadPlan: Equatable {
                 inspection: inspection,
                 xexHeader: nil,
                 isoMetadata: nil,
+                gdfxMetadata: nil,
                 isoRootEntries: nil,
                 isoExecutableCandidates: nil,
                 stfsMetadata: nil,
