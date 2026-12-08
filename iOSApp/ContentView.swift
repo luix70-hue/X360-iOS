@@ -233,17 +233,10 @@ struct ContentView: View {
                                     RoundedRectangle(cornerRadius: 13).fill(
                                         LinearGradient(colors: [Color.green.opacity(0.35), Color.black.opacity(0.8)], startPoint: .topLeading, endPoint: .bottomTrailing)
                                     )
-                                    if let cover = game.coverURL, let coverURL = URL(string: cover) {
-                                        AsyncImage(url: coverURL) { phase in
-                                            if let image = phase.image {
-                                                image.resizable().scaledToFill()
-                                            } else {
-                                                Image(systemName: game.symbol).font(.system(size: 35, weight: .light)).foregroundStyle(.green)
-                                            }
-                                        }
-                                    } else {
-                                        Image(systemName: game.symbol).font(.system(size: 35, weight: .light)).foregroundStyle(.green)
-                                    }
+                                    // Unverified search results must never masquerade as official game art.
+                                    Image(systemName: game.symbol)
+                                        .font(.system(size: 35, weight: .light))
+                                        .foregroundStyle(.green)
                                 }
                                 .frame(width: 142, height: 100)
                                 .clipShape(RoundedRectangle(cornerRadius: 13))
@@ -333,17 +326,10 @@ struct ContentView: View {
             HStack(spacing: 15) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 15).fill(Color.green.opacity(0.14))
-                    if let cover = selectedGame?.coverURL, let coverURL = URL(string: cover) {
-                        AsyncImage(url: coverURL) { phase in
-                            if let image = phase.image {
-                                image.resizable().scaledToFill()
-                            } else {
-                                Image(systemName: selectedGame?.symbol ?? "gamecontroller.fill").font(.system(size: 35)).foregroundStyle(.green)
-                            }
-                        }
-                    } else {
-                        Image(systemName: selectedGame?.symbol ?? "gamecontroller.fill").font(.system(size: 35)).foregroundStyle(.green)
-                    }
+                    // Keep artwork neutral until a verified title-ID match is available.
+                    Image(systemName: selectedGame?.symbol ?? "gamecontroller.fill")
+                        .font(.system(size: 35))
+                        .foregroundStyle(.green)
                 }
                 .frame(width: 86, height: 86)
                 .clipShape(RoundedRectangle(cornerRadius: 15))
@@ -351,12 +337,12 @@ struct ContentView: View {
                     Text(selectedGame?.name ?? "Sin juego seleccionado").font(.system(size: 17, weight: .bold))
                     Text(selectedGame?.fileURL?.lastPathComponent ?? "Selecciona o importa un archivo")
                         .font(.system(size: 10, design: .monospaced)).foregroundStyle(.white.opacity(0.5)).lineLimit(2)
-                    Text(selectedGame?.fileURL == nil ? "BIBLIOTECA VACÍA" : "ARCHIVO AÑADIDO")
-                        .font(.system(size: 9, weight: .heavy, design: .monospaced)).foregroundStyle(.green)
+                    Text(selectedGame?.fileURL == nil ? "BIBLIOTECA VACÍA" : "ARCHIVO IMPORTADO · NO EJECUTABLE")
+                        .font(.system(size: 9, weight: .heavy, design: .monospaced)).foregroundStyle(.orange)
                 }
                 Spacer(minLength: 0)
             }
-            Text("La biblioteca organiza archivos; la emulación de juegos todavía no está implementada.")
+            Text("Importar no confirma compatibilidad. El arranque real requiere el motor XeniOS integrado.")
                 .font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
         }
         .padding(16)
@@ -425,51 +411,7 @@ struct ContentView: View {
         }.buttonStyle(.plain)
     }
 
-    private struct WikipediaSearchResponse: Decodable {
-        struct Query: Decodable {
-            struct Page: Decodable {
-                struct Thumbnail: Decodable { let source: String? }
-                let thumbnail: Thumbnail?
-            }
-            let pages: [String: Page]?
-        }
-        let query: Query?
-    }
-
-    /// Finds a candidate game image by title. The result is a suggestion, not verified box art.
-    private func fetchCoverArt(for gameID: UUID, gameName: String) async {
-        var components = URLComponents(string: "https://en.wikipedia.org/w/api.php")
-        components?.queryItems = [
-            URLQueryItem(name: "action", value: "query"),
-            URLQueryItem(name: "generator", value: "search"),
-            URLQueryItem(name: "gsrsearch", value: "\"\\(gameName)\" video game"),
-            URLQueryItem(name: "gsrnamespace", value: "0"),
-            URLQueryItem(name: "gsrlimit", value: "1"),
-            URLQueryItem(name: "prop", value: "pageimages"),
-            URLQueryItem(name: "piprop", value: "thumbnail"),
-            URLQueryItem(name: "pithumbsize", value: "600"),
-            URLQueryItem(name: "format", value: "json")
-        ]
-        guard let url = components?.url else { return }
-
-        do {
-            var request = URLRequest(url: url)
-            request.setValue("X360-iOS/1.0 (game library artwork lookup)", forHTTPHeaderField: "User-Agent")
-            request.timeoutInterval = 12
-            let (data, _) = try await URLSession.shared.data(for: request)
-            let response = try JSONDecoder().decode(WikipediaSearchResponse.self, from: data)
-            guard let imageURL = response.query?.pages?.values.first?.thumbnail?.source,
-                  URL(string: imageURL)?.scheme == "https" else { return }
-
-            await MainActor.run {
-                guard let index = games.firstIndex(where: { $0.id == gameID }) else { return }
-                games[index].coverURL = imageURL
-                LibraryStore.save(games)
-            }
-        } catch {
-            // Keep the game's placeholder when the network or lookup is unavailable.
-        }
-    }
+    // Broad title-only artwork search was removed because it can return unrelated images.
 
     private func importFiles(_ result: Result<[URL], Error>) {
         guard case .success(let urls) = result else { return }
@@ -477,7 +419,6 @@ struct ContentView: View {
             let access = url.startAccessingSecurityScopedResource()
             defer { if access { url.stopAccessingSecurityScopedResource() } }
             let ext = url.pathExtension.lowercased()
-            let supported = ["iso", "xex", "god", "con", "live", "pirs"]
             let pathInfo = Xbox360ContentDirectoryScanner.inspect(path: url.path)
             let format: String
             if let pathInfo {
@@ -488,7 +429,13 @@ struct ContentView: View {
                 }
             } else {
                 let inspection = Xbox360GameFormatInspector.inspect(url: url)
-                format = inspection.detail
+                if inspection.format == .iso {
+                    format = inspection.isRecognized
+                        ? "ISO · disco detectado; plataforma Xbox 360 sin verificar"
+                        : "ISO · extensión detectada; contenido sin verificar"
+                } else {
+                    format = inspection.detail
+                }
             }
             let bookmark = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
             let isDLC = pathInfo?.kind == .downloadableContent
@@ -504,9 +451,6 @@ struct ContentView: View {
             )
             games.append(game)
             selectedID = game.id
-            if !isPackage {
-                Task { await fetchCoverArt(for: game.id, gameName: game.name) }
-            }
         }
         LibraryStore.save(games)
         importDLCForGameID = nil
