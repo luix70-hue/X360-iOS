@@ -4,7 +4,7 @@ import XCTest
 final class ISO9660MetadataTests: XCTestCase {
     func testParsesPrimaryVolumeDescriptorMetadata() throws {
         let data = makeDescriptor()
-        let metadata = try ISO9660VolumeMetadata.parsePrimaryVolumeDescriptor(data)
+        let metadata = try ISO9660VolumeMetadata.parsePrimaryVolumeDescriptor(Data(data))
 
         XCTAssertEqual(metadata.volumeIdentifier, "BLACK_OPS_II")
         XCTAssertEqual(metadata.volumeSpaceSize, 123_456)
