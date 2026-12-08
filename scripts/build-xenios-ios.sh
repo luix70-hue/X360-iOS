@@ -89,11 +89,13 @@ done
 
 echo "Building the host shader compiler required by the iOS target"
 HOST_BUILD_DIR="${XENIOS_HOST_BUILD_DIR:-${XENIOS_DIR}/build-host}"
+mkdir -p "${HOST_BUILD_DIR}"
+HOST_BUILD_DIR="$(cd "${HOST_BUILD_DIR}" && pwd)"
 cmake -S . -B "${HOST_BUILD_DIR}" -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build "${HOST_BUILD_DIR}" --target xenia-shader-cc
 HOST_SHADER_COMPILER="$(find "${HOST_BUILD_DIR}" -type f -name xenia-shader-cc -perm -u+x -print -quit)"
 [[ -n "${HOST_SHADER_COMPILER}" ]] || fail "xenia-shader-cc was not produced"
-export XENIA_SHADER_CC="${XENIOS_DIR}/${HOST_SHADER_COMPILER#"${XENIOS_DIR}/"}"
+export XENIA_SHADER_CC="${HOST_SHADER_COMPILER}"
 
 echo "Downloading and verifying Apple's iOS Metal Shader Converter library"
 MSC_IOS_DIR="${XENIOS_MSC_IOS_DIR:-${ROOT_DIR}/build/metal-shader-converter-ios}"
