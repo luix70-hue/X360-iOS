@@ -30,6 +30,10 @@ the native host, then port X360-iOS features (library organization, metadata
 views, and DLC workflow) into that host. Keep the Swift backend contract as a
 possible future boundary if the engine is later extracted into a stable API.
 
+## Source checkout
+
+The pinned upstream repository is now recorded as a Git submodule at `vendor/XeniOS`, using revision `76d9d58c216d521abc9317c9d6d707f7b8f9bc27`. This keeps the upstream implementation linked as source instead of copying thousands of files into this repository. The build script initializes that submodule recursively before building. The submodule reference is source reuse only; it does not mean the engine is linked into the SwiftUI app.
+
 ## Build path added
 
 `scripts/build-xenios-ios.sh`:
