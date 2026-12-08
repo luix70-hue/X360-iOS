@@ -1,0 +1,54 @@
+name: XeniOS native iOS build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xenios-native-ios-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-native-ipa:
+    # XeniOS's pinned native host requires the iOS 26 SDK.
+    runs-on: macos-26
+    timeout-minutes: 360
+    steps:
+      - name: Check out X360-iOS and pinned XeniOS submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Select Xcode and verify iOS SDK
+        run: |
+          xcodebuild -version
+          SDK_VERSION="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "iOS SDK: ${SDK_VERSION}"
+          python3 - "${SDK_VERSION}" <<'PY'
+          import sys
+          version = tuple(int(part) for part in sys.argv[1].split(".")[:2])
+          if version < (26, 0):
+              raise SystemExit("XeniOS native build requires the iOS 26 SDK or newer.")
+          PY
+
+      - name: Install native build tools
+        run: |
+          brew install cmake ninja
+          python3 -m pip install --user meson mako pyyaml packaging
+
+      - name: Verify pinned source and build native XeniOS IPA
+        env:
+          XENIOS_SKIP_SYMBOLS: "1"
+        run: |
+          bash -n scripts/build-xenios-ios.sh
+          ./scripts/build-xenios-ios.sh
+
+      - name: Upload native XeniOS IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: X360-iOS-native-XeniOS-IPA
+          path: build/xenios-artifacts/*.ipa
+          if-no-files-found: error
+          retention-days: 14
