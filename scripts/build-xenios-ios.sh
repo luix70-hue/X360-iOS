@@ -22,9 +22,9 @@ done
 
 python3 - <<'PY'
 import sys
-if sys.version_info < (3, 14):
+if sys.version_info < (3, 13):
     raise SystemExit(
-        "error: XeniOS's documented macOS build dependencies require Python 3.14+; "
+        "error: XeniOS's macOS build dependencies require Python 3.13+; "
         f"found {sys.version.split()[0]}. Put Python 3.14 first on PATH."
     )
 try:
@@ -49,7 +49,14 @@ echo "Checking out pinned XeniOS revision ${PINNED_XENIOS_COMMIT}"
 git -C "${XENIOS_DIR}" fetch --no-tags origin "${PINNED_XENIOS_COMMIT}"
 git -C "${XENIOS_DIR}" checkout --detach "${PINNED_XENIOS_COMMIT}"
 git -C "${XENIOS_DIR}" submodule sync --recursive
-git -C "${XENIOS_DIR}" submodule update --init --recursive
+# Match the upstream Apple build: skip the unused DirectX shader compiler
+# checkout and initialize wxWidgets' nested dependencies explicitly.
+cd "${XENIOS_DIR}"
+SUBMODULE_PATHS="$(git config -f .gitmodules --get-regexp path | awk '$2 != "third_party/DirectXShaderCompiler" { print $2 }')"
+[[ -n "${SUBMODULE_PATHS}" ]] || fail "no XeniOS submodule paths were discovered"
+git submodule update --init --depth=1 --jobs "$(sysctl -n hw.ncpu)" ${SUBMODULE_PATHS}
+git submodule update --init --recursive --depth=1 --jobs "$(sysctl -n hw.ncpu)" third_party/wxWidgets
+cd "${XENIOS_DIR}"
 
 ACTUAL_COMMIT="$(git -C "${XENIOS_DIR}" rev-parse HEAD)"
 [[ "${ACTUAL_COMMIT}" == "${PINNED_XENIOS_COMMIT}" ]] || fail "XeniOS checkout mismatch: ${ACTUAL_COMMIT}"
