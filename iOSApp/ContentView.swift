@@ -9,12 +9,26 @@ private struct LibraryGame: Identifiable, Codable {
     let bookmarkData: Data?
     var isContentPackage: Bool? = nil
     var parentGameID: UUID? = nil
-    var coverURL: String? = nil
 
     var fileURL: URL? {
         guard let bookmarkData else { return nil }
         var stale = false
         return try? URL(resolvingBookmarkData: bookmarkData, options: [], relativeTo: nil, bookmarkDataIsStale: &stale)
+    }
+}
+
+/// Local neutral artwork prevents unrelated remote images being shown as game covers.
+private struct GameArtworkPlaceholder: View {
+    var symbol: String
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 13).fill(
+                LinearGradient(colors: [Color.green.opacity(0.24), Color.black.opacity(0.88)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+            )
+            Image(systemName: symbol).font(.system(size: 35, weight: .light)).foregroundStyle(.green)
+        }
+        .accessibilityLabel("Carátula genérica; imagen oficial no verificada")
     }
 }
 
@@ -229,17 +243,9 @@ struct ContentView: View {
                     ForEach(games.filter { $0.isContentPackage != true }) { game in
                         Button { selectedID = game.id } label: {
                             VStack(alignment: .leading, spacing: 10) {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 13).fill(
-                                        LinearGradient(colors: [Color.green.opacity(0.35), Color.black.opacity(0.8)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                                    )
-                                    // Unverified search results must never masquerade as official game art.
-                                    Image(systemName: game.symbol)
-                                        .font(.system(size: 35, weight: .light))
-                                        .foregroundStyle(.green)
-                                }
-                                .frame(width: 142, height: 100)
-                                .clipShape(RoundedRectangle(cornerRadius: 13))
+                                GameArtworkPlaceholder(symbol: game.symbol)
+                                    .frame(width: 142, height: 100)
+                                    .clipShape(RoundedRectangle(cornerRadius: 13))
                                 Text(game.name).font(.system(size: 12, weight: .bold)).lineLimit(1)
                                 Text(game.detail).font(.system(size: 9, weight: .medium, design: .monospaced)).foregroundStyle(.white.opacity(0.5)).lineLimit(1)
                                 Text(game.isContentPackage == true ? "PAQUETE SIN VERIFICAR" : "ARCHIVO SIN VERIFICAR")
@@ -327,15 +333,9 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 13) {
             Text("SELECCIÓN ACTUAL").font(.system(size: 10, weight: .bold, design: .monospaced)).tracking(2).foregroundStyle(.green)
             HStack(spacing: 15) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 15).fill(Color.green.opacity(0.14))
-                    // Keep artwork neutral until a verified title-ID match is available.
-                    Image(systemName: selectedGame?.symbol ?? "gamecontroller.fill")
-                        .font(.system(size: 35))
-                        .foregroundStyle(.green)
-                }
-                .frame(width: 86, height: 86)
-                .clipShape(RoundedRectangle(cornerRadius: 15))
+                GameArtworkPlaceholder(symbol: selectedGame?.symbol ?? "gamecontroller.fill")
+                    .frame(width: 86, height: 86)
+                    .clipShape(RoundedRectangle(cornerRadius: 15))
                 VStack(alignment: .leading, spacing: 6) {
                     Text(selectedGame?.name ?? "Sin juego seleccionado").font(.system(size: 17, weight: .bold))
                     Text(selectedGame?.fileURL?.lastPathComponent ?? "Selecciona o importa un archivo")
@@ -421,6 +421,10 @@ struct ContentView: View {
         for url in urls {
             let access = url.startAccessingSecurityScopedResource()
             defer { if access { url.stopAccessingSecurityScopedResource() } }
+            // The picker can return folders; only regular files belong in the game library.
+            guard (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else {
+                continue
+            }
             let ext = url.pathExtension.lowercased()
             let pathInfo = Xbox360ContentDirectoryScanner.inspect(path: url.path)
             let format: String
