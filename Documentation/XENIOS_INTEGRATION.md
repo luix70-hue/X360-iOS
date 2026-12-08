@@ -32,7 +32,7 @@ possible future boundary if the engine is later extracted into a stable API.
 
 ## Source checkout
 
-The pinned upstream repository is now recorded as a Git submodule at `vendor/XeniOS`, using revision `76d9d58c216d521abc9317c9d6d707f7b8f9bc27`. This keeps the upstream implementation linked as source instead of copying thousands of files into this repository. The build script initializes that submodule recursively before building. The submodule reference is source reuse only; it does not mean the engine is linked into the SwiftUI app.
+The pinned upstream repository is now recorded as a Git submodule at `vendor/XeniOS`, using revision `76d9d58c216d521abc9317c9d6d707f7b8f9bc27`. This keeps the upstream implementation linked as source instead of copying thousands of files into this repository. The build script initializes that submodule recursively before building. The submodule reference is source reuse for the native host build. The engine is linked into the XeniOS native executable, not into the separate SwiftUI prototype.
 
 ## Build path added
 
@@ -43,7 +43,7 @@ The pinned upstream repository is now recorded as a Git submodule at `vendor/Xen
 - Configures the actual iOS device target directly with CMake (`CMAKE_SYSTEM_NAME=iOS`, arm64, iPhoneOS SDK, iOS 26.0), builds `xenia-app`, and invokes the upstream IPA packaging script.
 - Allows the build and output directories to be overridden with `XENIOS_BUILD_DIR` and `XENIOS_OUTPUT_DIR`.
 
-This follows the pinned upstream tree's documented CMake iOS path; it has **not yet been executed on a Mac**. Even if it builds successfully, the IPA is currently the native XeniOS host with its original branding. X360-iOS SwiftUI features have not yet been merged into that host.
+This follows the pinned upstream tree's documented CMake iOS path; it has **not yet been executed on a Mac**. The intended production artifact is the XeniOS native host with X360-iOS bundle branding. The separate SwiftUI IPA is only a prototype and must not be presented as the emulator. Native build and on-device launch still require verification.
 
 ## Platform constraints
 
@@ -60,10 +60,8 @@ This follows the pinned upstream tree's documented CMake iOS path; it has **not 
 2. [x] Add a reproducible script for the upstream iOS debug build.
 3. [x] Expand the native build script to use the documented native iOS CMake and IPA packaging pipeline (execution on a Mac remains pending).
 4. [ ] Run the native build on a Mac and capture actual build results.
-5. [ ] Decide whether to port our SwiftUI features into the XeniOS host or
-   extract the Xenia engine targets into a reusable framework.
-6. [ ] Implement a real native bridge only after the upstream API boundary is
-   defined; do not ship a placeholder as if it were an engine.
+5. [x] Select the XeniOS native host as the single production app; keep SwiftUI as a prototype rather than attempting to merge two app bundles.
+6. [ ] Port any required X360-iOS-only screens into the native XeniOS host; do not expose the unused Swift placeholder backend as a working engine bridge.
 7. [ ] Reconcile iOS deployment target, JIT requirements, entitlements, memory
    limits, signing, and supported devices.
 8. [ ] Port library metadata, cover art, and DLC organization without claiming
@@ -79,8 +77,8 @@ disclaimer. Record the exact upstream commit and all local modifications.
 
 ## Not implemented yet
 
-- The upstream C++ engine is not linked into the current SwiftUI target.
-- No Objective-C++ engine bridge has been implemented.
+- The upstream C++ engine is not linked into the separate SwiftUI prototype; it is built into the XeniOS native host target.
+- No cross-app Swift-to-C++ bridge exists or is needed for the selected single-host architecture.
 - The build script has not been run on a Mac in this environment.
 - No game execution, DLC extraction/installation, or device compatibility is
   claimed by this integration work.
@@ -120,3 +118,19 @@ Performance targets are acceptance criteria, not current capabilities:
 4. **Regression gate:** every performance result must include device model, OS, title/build identity, graphics settings, and a reproducible scene. Simulator results do not count as iPhone 12 results.
 
 The SwiftUI prototype's screen refresh rate is not emulator FPS. Until the native engine is running a game, this project has no meaningful game-FPS measurement.
+
+
+## Single-app integration decision
+
+The two existing deliverables are separate applications and cannot be combined by
+copying Swift files into an IPA or by adding a Swift package reference. The
+native XeniOS app already owns the Metal surface, emulator lifecycle, JIT flow,
+game library, document import, artwork, settings, and content manager. Therefore
+the correct integration is to ship that native host as X360-iOS and port only
+missing product-specific UI into its UIKit/Objective-C++ layer. The SwiftUI
+prototype remains useful for design and isolated Swift core tests, but it is not
+the runtime and should not be called the emulator.
+
+The native IPA workflow is the production integration path. It still needs a
+successful macOS build, artifact inspection, installation, JIT setup, and a
+physical-device boot test before it can be considered connected and usable.
