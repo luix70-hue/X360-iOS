@@ -16,7 +16,7 @@ if [[ "$(uname -s)" != "Darwin" ]]; then
   fail "XeniOS iOS builds require macOS with Xcode."
 fi
 
-for tool in git xcodebuild xcrun cmake ninja python3; do
+for tool in git xcodebuild xcrun cmake ninja python3 gh shasum codesign; do
   command -v "${tool}" >/dev/null 2>&1 || fail "required build tool not found: ${tool}"
 done
 
@@ -95,6 +95,20 @@ HOST_SHADER_COMPILER="$(find "${HOST_BUILD_DIR}" -type f -name xenia-shader-cc -
 [[ -n "${HOST_SHADER_COMPILER}" ]] || fail "xenia-shader-cc was not produced"
 export XENIA_SHADER_CC="${XENIOS_DIR}/${HOST_SHADER_COMPILER#"${XENIOS_DIR}/"}"
 
+echo "Downloading and verifying Apple's iOS Metal Shader Converter library"
+MSC_IOS_DIR="${XENIOS_MSC_IOS_DIR:-${ROOT_DIR}/build/metal-shader-converter-ios}"
+mkdir -p "${MSC_IOS_DIR}"
+gh release download ios-4.0.3 \
+  --repo xenios-jp/metal-shader-converter \
+  --pattern libmetalirconverter.dylib \
+  --dir "${MSC_IOS_DIR}" \
+  --clobber
+MSC_IOS_LIBRARY="${MSC_IOS_DIR}/libmetalirconverter.dylib"
+echo "bd6b729dcbde133a511d95130eb4d287a1e18b4170453f8b350e78a20bfc37aa  ${MSC_IOS_LIBRARY}" | shasum -a 256 -c -
+codesign --verify --strict "${MSC_IOS_LIBRARY}"
+xcrun vtool -show-build "${MSC_IOS_LIBRARY}" | grep -q "platform IOS" \
+  || fail "Metal Shader Converter library is not built for iOS"
+
 echo "Configuring the arm64 iOS device build"
 mkdir -p "${BUILD_DIR}/lto-objects"
 cmake -S . -B "${BUILD_DIR}" \
@@ -107,7 +121,8 @@ cmake -S . -B "${BUILD_DIR}" \
   -DCMAKE_CONFIGURATION_TYPES=Release \
   -DXENIA_BUILD_IOS_TRACE_APP=OFF \
   -DXENIA_IOS_COMPATIBILITY_DATA_DIR="${XENIOS_DIR}/build/data_repos/game-compatibility" \
-  -DXENIA_IOS_HOST_SHADER_COMPILER="${XENIA_SHADER_CC}"
+  -DXENIA_IOS_HOST_SHADER_COMPILER="${XENIA_SHADER_CC}" \
+  -DXENIA_IOS_SHADER_CONVERTER_LIBRARY="${MSC_IOS_LIBRARY}"
 
 echo "Building the native XeniOS iOS application"
 cmake --build "${BUILD_DIR}" --config Release --target xenia-app
