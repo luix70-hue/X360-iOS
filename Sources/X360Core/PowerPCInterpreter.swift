@@ -60,13 +60,13 @@ public struct PowerPCInterpreter {
             }
             updateConditionField(field, relation: relation)
 
-        case 7: // mulli RT, RA, SIMM (low 64-bit result)
-            let product = Int64(bitPattern: baseRegister(ra)) &* Int64(immediate)
+        case 7: // mulli RT, RA, SIMM (low 64-bit result; RA=0 names GPR0)
+            let product = Int64(bitPattern: state[register: ra]) &* Int64(immediate)
             state[register: rt] = UInt64(bitPattern: product)
 
-        case 12, 13: // addic / addic. RT, RA, SIMM
+        case 12, 13: // addic / addic. RT, RA, SIMM (RA=0 names GPR0)
             let addend = UInt64(bitPattern: Int64(immediate))
-            let (result, overflow) = baseRegister(ra).addingReportingOverflow(addend)
+            let (result, overflow) = state[register: ra].addingReportingOverflow(addend)
             state[register: rt] = result
             state.carry = overflow
 
