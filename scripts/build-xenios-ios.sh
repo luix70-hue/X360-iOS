@@ -4,6 +4,8 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PINNED_XENIOS_COMMIT="76d9d58c216d521abc9317c9d6d707f7b8f9bc27"
 XENIOS_DIR="${XENIOS_SOURCE_DIR:-${ROOT_DIR}/vendor/XeniOS}"
+BUILD_DIR="${XENIOS_BUILD_DIR:-${XENIOS_DIR}/build-ios}"
+OUTPUT_DIR="${XENIOS_OUTPUT_DIR:-${ROOT_DIR}/build/xenios-artifacts}"
 
 fail() {
   echo "error: $*" >&2
@@ -35,14 +37,13 @@ except ImportError as error:
 PY
 
 if [[ -n "${XENIOS_SOURCE_DIR:-}" ]]; then
-  if [[ ! -d "${XENIOS_DIR}/.git" ]]; then
-    fail "XENIOS_SOURCE_DIR must point to an existing XeniOS git checkout: ${XENIOS_DIR}"
-  fi
+  git -C "${XENIOS_DIR}" rev-parse --is-inside-work-tree >/dev/null 2>&1 \
+    || fail "XENIOS_SOURCE_DIR must point to an existing XeniOS git checkout: ${XENIOS_DIR}"
 else
   git -C "${ROOT_DIR}" submodule update --init --recursive vendor/XeniOS
 fi
 
-[[ -f "${XENIOS_DIR}/xb" ]] || fail "XeniOS checkout is missing xb: ${XENIOS_DIR}"
+[[ -f "${XENIOS_DIR}/CMakeLists.txt" ]] || fail "XeniOS checkout is missing CMakeLists.txt: ${XENIOS_DIR}"
 
 echo "Checking out pinned XeniOS revision ${PINNED_XENIOS_COMMIT}"
 git -C "${XENIOS_DIR}" fetch --no-tags origin "${PINNED_XENIOS_COMMIT}"
@@ -55,19 +56,36 @@ ACTUAL_COMMIT="$(git -C "${XENIOS_DIR}" rev-parse HEAD)"
 
 cd "${XENIOS_DIR}"
 
-# These are documented upstream prerequisites; running only 'xb build' skips
-# the Slang and Apple Metal Shader Converter setup required by CMake.
+# Fetch the native launcher databases and the shader tools required by the
+# iOS CMake configuration. These are upstream xb subcommands at this revision.
+echo "Fetching XeniOS data repositories"
+./xb fetchdata
+
 echo "Downloading the pinned Slang shader compiler"
 ./xb slang
 
-echo "Preparing the Apple Metal Shader Converter"
-./xenia-build.py msc
+echo "Preparing Apple's Metal Shader Converter"
+./xb msc
 
-echo "Configuring the native iOS build"
-./xb setup --target_os=ios
+# Upstream's iOS target is configured directly with CMake; 'xb setup' configures
+# the host macOS build and does not select the iOS SDK.
+echo "Configuring the arm64 iOS device build"
+cmake -S . -B "${BUILD_DIR}" \
+  -G "Ninja Multi-Config" \
+  -DCMAKE_SYSTEM_NAME=iOS \
+  -DCMAKE_OSX_ARCHITECTURES=arm64 \
+  -DCMAKE_OSX_SYSROOT=iphoneos \
+  -DCMAKE_OSX_DEPLOYMENT_TARGET=26.0
 
-echo "Building the upstream XeniOS iOS application"
-./xb build --target_os=ios --config=debug
+echo "Building the native XeniOS iOS application"
+cmake --build "${BUILD_DIR}" --config Debug --target xenia-app
 
-echo "XeniOS native iOS build command completed."
-echo "This builds the upstream XeniOS app separately; it does not yet package or link it into X360-iOS."
+echo "Packaging an ad-hoc-signed IPA"
+tools/build_apple_release.sh \
+  --out "${OUTPUT_DIR}" \
+  --config debug \
+  --ios-build-dir "${BUILD_DIR}" \
+  --ios-bundle-id com.luix70hue.x360ios
+
+echo "XeniOS IPA build and packaging commands completed."
+echo "The IPA is based on the native XeniOS host; X360-iOS SwiftUI features are not merged into it yet."
