@@ -1,0 +1,3 @@
+[submodule "vendor/XeniOS"]
+	path = vendor/XeniOS
+	url = https://github.com/xenios-jp/XeniOS.git
