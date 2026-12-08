@@ -28,6 +28,7 @@
 - [x] Add bounded XEX2 fixed-header and optional-header parser, including file-streaming read path
 - [x] Add common multi-format load-plan model with explicit blockers for XEX, ISO, GOD and STFS
 - [x] Parse ISO9660 primary volume metadata using bounded descriptor reads
+- [x] Validate ISO volume geometry and ensure the root directory extent stays inside the declared volume
 - [x] Parse ISO9660 directory records and locate `.xex` candidates using bounded traversal; extraction and validation remain pending
 - [ ] Add streaming/container validation
 - [x] Extend flat guest-memory test buffer with checked byte-range and big-endian 64-bit access
