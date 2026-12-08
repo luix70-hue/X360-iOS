@@ -37,7 +37,7 @@ The pinned upstream repository is now recorded as a Git submodule at `vendor/Xen
 ## Build path added
 
 `scripts/build-xenios-ios.sh` now:
-- Requires macOS, Xcode, CMake, Ninja, Python 3.14+, and the documented Python build modules (`meson`, `mako`, `pyyaml`, `packaging`).
+- Requires macOS, Xcode, CMake, Ninja, Python 3.13+, and the documented Python build modules (`meson`, `mako`, `pyyaml`, `packaging`).
 - Initializes the pinned `vendor/XeniOS` submodule (or accepts an existing checkout through `XENIOS_SOURCE_DIR`), verifies the exact pinned commit, and initializes recursive submodules.
 - Fetches upstream launcher data repositories and prepares Slang and Apple's Metal Shader Converter using the pinned `xb` commands.
 - Configures the actual iOS device target directly with CMake (`CMAKE_SYSTEM_NAME=iOS`, arm64, iPhoneOS SDK, iOS 26.0), builds `xenia-app`, and invokes the upstream IPA packaging script.
@@ -108,3 +108,15 @@ artwork, controls, settings, and DLC pipeline as the functional foundation.
 Apply X360-iOS branding and presentation around those native systems rather
 than porting placeholder SwiftUI sheets as if they were working emulator
 features.
+
+
+## First performance milestone (iPhone 12)
+
+Performance targets are acceptance criteria, not current capabilities:
+
+1. **Boot milestone:** one legally obtained, known-compatible title reaches gameplay on the native XeniOS host; record title, build SHA, iOS version, and JIT configuration.
+2. **10 FPS milestone:** sustain at least 10 rendered frames per second during a repeatable 5-minute gameplay capture, reporting average FPS, 1% low, frame-time graph, thermal state, and memory pressure.
+3. **60 FPS milestone:** only target titles/scenes that can sustain 16.67 ms frame time; profile CPU/JIT, GPU/Metal, shader compilation, audio, and storage separately. Do not claim a blanket 60 FPS target for all Xbox 360 games.
+4. **Regression gate:** every performance result must include device model, OS, title/build identity, graphics settings, and a reproducible scene. Simulator results do not count as iPhone 12 results.
+
+The SwiftUI prototype's screen refresh rate is not emulator FPS. Until the native engine is running a game, this project has no meaningful game-FPS measurement.
