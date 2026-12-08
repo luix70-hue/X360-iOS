@@ -80,12 +80,28 @@ cmake -S . -B "${BUILD_DIR}" \
 echo "Building the native XeniOS iOS application"
 cmake --build "${BUILD_DIR}" --config Debug --target xenia-app
 
-echo "Packaging an ad-hoc-signed IPA"
+# Apply the X360-iOS product name to the native host bundle before packaging.
+# This changes bundle metadata only; upstream engine and launcher code stay intact.
+APP_DIR="${BUILD_DIR}/bin/iOS/Debug"
+APP_BUNDLE="$(find "${APP_DIR}" -maxdepth 1 -type d -name '*.app' -print -quit)"
+[[ -n "${APP_BUNDLE}" ]] || fail "native iOS app bundle not found in ${APP_DIR}"
+INFO_PLIST="${APP_BUNDLE}/Info.plist"
+[[ -f "${INFO_PLIST}" ]] || fail "native app Info.plist not found: ${INFO_PLIST}"
+for KEY in CFBundleDisplayName CFBundleName; do
+  /usr/libexec/PlistBuddy -c "Delete :${KEY}" "${INFO_PLIST}" >/dev/null 2>&1 || true
+  /usr/libexec/PlistBuddy -c "Add :${KEY} string X360-iOS" "${INFO_PLIST}"
+done
+
+echo "Packaging the X360-iOS-branded native host as an ad-hoc-signed IPA"
 tools/build_apple_release.sh \
   --out "${OUTPUT_DIR}" \
   --config debug \
   --ios-build-dir "${BUILD_DIR}" \
   --ios-bundle-id com.luix70hue.x360ios
 
-echo "XeniOS IPA build and packaging commands completed."
-echo "The IPA is based on the native XeniOS host; X360-iOS SwiftUI features are not merged into it yet."
+NATIVE_IPA="${OUTPUT_DIR}/xenios_ios_iphone_ipad.ipa"
+[[ -f "${NATIVE_IPA}" ]] || fail "native IPA was not created: ${NATIVE_IPA}"
+mv "${NATIVE_IPA}" "${OUTPUT_DIR}/X360-iOS-native.ipa"
+
+echo "X360-iOS native IPA build and packaging commands completed."
+echo "The IPA uses the native XeniOS host with X360-iOS bundle branding; SwiftUI prototype features are not merged into it yet."
