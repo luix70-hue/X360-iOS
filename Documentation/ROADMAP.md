@@ -21,6 +21,7 @@
 ## Stage 3 — System components
 - [ ] Define the console memory map from documented sources
 - [x] Add metadata-only game-file inspection for ISO, XEX, GOD, CON, LIVE, and PIRS extensions (up to a configurable 400 GiB limit)
+- [x] Detect Xbox 360 GDFX disc filesystem markers at the upstream-documented candidate offsets and validate root-directory bounds (metadata only)
 - [x] Separate CON/LIVE/PIRS package files from standalone games in the iOS library (container contents remain unverified)
 - [x] Recognize Xbox 360 content directory markers for DLC (`00000002`), title updates (`000B0000`), and saved games (`00000001`), and capture the adjacent title ID when present
 - [x] Parse fixed STFS header fields (signature label, content type, and title ID) with bounded reads; this is metadata only
