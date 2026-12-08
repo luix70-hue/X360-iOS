@@ -58,7 +58,7 @@ This follows the pinned upstream tree's documented CMake iOS path; it has **not 
 
 1. [x] Pin the upstream XeniOS revision and review its build/dependency graph.
 2. [x] Add a reproducible script for the upstream iOS debug build.
-3. [x] Expand the native build script to run the documented shader-tool and iOS setup steps (execution on a Mac remains pending).\n4. [ ] Run the native build on a Mac and capture actual build results.
+3. [x] Expand the native build script to use the documented native iOS CMake and IPA packaging pipeline (execution on a Mac remains pending).\n4. [ ] Run the native build on a Mac and capture actual build results.
 5. [ ] Decide whether to port our SwiftUI features into the XeniOS host or
    extract the Xenia engine targets into a reusable framework.
 6. [ ] Implement a real native bridge only after the upstream API boundary is
