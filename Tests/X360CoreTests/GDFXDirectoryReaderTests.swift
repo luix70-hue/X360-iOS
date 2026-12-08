@@ -8,7 +8,7 @@ final class GDFXDirectoryReaderTests: XCTestCase {
 
         let volume = try GDFXVolumeMetadata.parse(fileURL: url)
         let entries = try GDFXDirectoryReader().readRoot(fileURL: url, volume: volume)
-        XCTAssertEqual(entries.map(\\.name), ["default.xex"])
+        XCTAssertEqual(entries.map(\.name), ["default.xex"])
         XCTAssertEqual(entries[0].size, 4)
         XCTAssertEqual(entries[0].fileOffset, 41 * 2_048)
         XCTAssertTrue(entries[0].isExecutable)
