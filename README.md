@@ -1,44 +1,43 @@
-# X360-iOS
+# X360-iOS — BO2 Zombies focus
 
-**X360-iOS** is an experimental iPhone-focused Xbox 360 emulator application project.
+An experimental iPhone-focused Xbox 360 emulator project, currently targeting the user's legally obtained Call of Duty: Black Ops II game data and Zombies mode.
 
-> **Status: early prototype.** The SwiftUI app does not currently boot Xbox 360 or run commercial games.
+> **Status: not playable yet.** The current Swift app does not boot Xbox 360 games. The native XeniOS host has not yet been built, integrated, or validated on an iPhone.
 
-## Project direction
+## Technical direction
 
-We are reusing the native XeniOS/Xenia project rather than rebuilding the Xbox 360 emulator from scratch in Swift. The upstream source is pinned and a reproducible macOS build script is available in [the XeniOS build guide](Documentation/XENIOS_UPSTREAM.md).
+Use the pinned native [XeniOS/Xenia](Documentation/XENIOS_UPSTREAM.md) implementation as the actual emulator runtime. Do not recreate Xenon CPU execution, GPU rendering, audio, kernel services, or JIT in the Swift metadata package.
 
-The SwiftUI prototype and XeniOS native host are separate apps; they cannot be combined by simply linking a Swift package. **The selected production architecture is to use XeniOS as the single native app**, because its Objective-C++/UIKit host already owns the C++ engine, Metal renderer, JIT flow, game library, importer, artwork, and DLC manager. The SwiftUI app remains a design/core prototype. The native host build applies the X360-iOS bundle identity; port any additional product-specific screens into that host rather than trying to launch the engine from the prototype.
+The SwiftUI prototype is separate from the native XeniOS host. The production path is to build and brand the XeniOS native iOS app, then integrate the file-library and BO2-focused workflows into that host.
 
-## Current work
+## Kept in this repository
 
-- Initial SwiftUI dashboard, game library, file importer, and DLC-package organization prototype.
-- Metadata-only XEX2, ISO9660, and STFS readers.
-- Bounded ISO directory traversal and XEX candidate discovery.
-- A Swift backend placeholder used for architecture experiments; it is not connected to the native runtime.
-- Pinned XeniOS source revision and a macOS build script.
+- Bounded ISO-9660 and GDFX disc metadata/directory readers.
+- XEX2 header parser and candidate executable discovery.
+- STFS metadata reader and Xbox 360 content-directory scanner.
+- BO2 title-ID metadata recognition (`415608C3`).
+- Load-plan models that report missing execution stages.
+- Pinned XeniOS source revision and reproducible macOS build script.
+- Native build workflow and Swift metadata tests.
 
-## Important constraints
+The incomplete Swift PowerPC interpreter, CPU topology container, and toy guest-memory model were removed because they are not the real Xbox 360 runtime and could give a false impression that games can execute.
 
-Current XeniOS iPhone/iPad documentation requires iOS/iPadOS 26 and lists A16-class hardware as its lowest tested tier. Running games also requires JIT setup. XeniOS is experimental and compatibility varies by device and title. The SwiftUI prototype still declares iOS 15; the native XeniOS host follows its own iOS 26 requirements.
+## Device and build constraints
 
-Recognizing a file or finding an XEX candidate does not make it executable. DLC markers and package metadata do not mean DLC has been extracted, installed, or activated.
+The XeniOS documentation currently requires iOS/iPadOS 26 and lists A16-class hardware as its lowest tested tier. An iPhone 12 uses A14, so it is below that documented test tier; compatibility and performance are unknown and cannot be promised. Running games also requires a supported JIT setup.
 
-## Repository layout
+The standard GitHub-hosted macOS runner may be subject to account minute quotas and availability. This project must not switch to a paid larger runner without the user's approval.
 
-- `Sources/X360Core/` — experimental Swift core and backend boundary.
-- `Tests/X360CoreTests/` — automated tests.
-- `Documentation/` — roadmap and native integration notes.
-- `scripts/build-xenios-ios.sh` — fetch and build the pinned upstream XeniOS iOS app on macOS, applying X360-iOS bundle naming before IPA packaging.
-- `.github/workflows/xenios-native-ios.yml` — manually dispatched native iOS 26 build that uploads the XeniOS-backed IPA separately from the SwiftUI prototype.
-- `iOSApp/` — separate SwiftUI design/core prototype, not the production emulator runtime.
+## Legal and compatibility notes
 
-## Swift tests
+Use only game files and system software you are legally permitted to use. The app may inspect a user-provided file, but an extension, ISO directory, XEX candidate, or matching title ID does not prove the content is valid or executable. No copyrighted game images are distributed by this repository.
+
+## Build and test
+
+Run the Swift metadata tests with:
 
 ```sh
 swift test
 ```
 
-## Legal notes
-
-Use only game files and system software you are legally permitted to use. Any XeniOS-derived redistribution must preserve BSD-3-Clause notices and disclaimers.
+Build the pinned native XeniOS iOS host on a compatible Mac using [the build guide](Documentation/XENIOS_UPSTREAM.md) and `scripts/build-xenios-ios.sh`.
