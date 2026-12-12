@@ -1,6 +1,9 @@
 name: XeniOS native iOS build
 
 on:
+  push:
+    branches:
+      - build/iphone-12-native-ipa
   workflow_dispatch:
 
 permissions:
