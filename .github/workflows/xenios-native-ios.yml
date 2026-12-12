@@ -15,8 +15,8 @@ concurrency:
 
 jobs:
   build-native-ipa:
-    # XeniOS's pinned native host requires the iOS 26 SDK.
-    runs-on: macos-26-intel
+    # Standard macOS 26 runner (not a larger -intel runner).
+    runs-on: macos-26
     timeout-minutes: 360
     steps:
       - name: Check out X360-iOS and pinned XeniOS submodules
