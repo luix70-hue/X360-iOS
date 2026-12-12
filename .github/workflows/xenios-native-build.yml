@@ -2,6 +2,8 @@ name: Native XeniOS iOS build
 
 on:
   workflow_dispatch:
+  push:
+    branches: [bo2-zombies-focus]
 
 permissions:
   contents: read
