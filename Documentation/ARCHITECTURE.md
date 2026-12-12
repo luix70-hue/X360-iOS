@@ -1,53 +1,32 @@
-# Initial architecture
+# BO2-focused architecture
 
-The first package is deliberately limited to small, testable building blocks.
+## Real emulator runtime
 
-## PowerPCState
+X360-iOS uses the pinned native [XeniOS/Xenia](XENIOS_UPSTREAM.md) project as its intended Xbox 360 runtime. XeniOS owns the Xenon CPU/JIT, Xenos GPU/Metal renderer, audio, kernel/HLE services, virtual filesystem, and title execution. This Swift package is not a substitute CPU or emulator.
 
-`PowerPCState` stores 32 64-bit general-purpose registers, the program counter, link register, count register, and initial condition/exception register fields. It is a data model only: there is no instruction decoder or execution loop yet.
+The native XeniOS host is not yet built or connected to this SwiftUI prototype. Until that integration is completed and tested on hardware, the app cannot boot an Xbox 360 title.
 
-The Xbox 360 Xenon processor has platform-specific behavior and multiple hardware threads. This type is not a complete representation of that processor.
+## Swift support layer
 
-## GuestMemory
+The remaining `X360Core` package is limited to file inspection and metadata preparation:
 
-`GuestMemory` provides a byte array with checked access and big-endian 32-bit helpers. It is not a complete Xbox 360 memory subsystem: there are no mapped devices, caches, virtual-memory rules, or bus timing.
+- ISO-9660 volume and directory metadata.
+- GDFX volume and directory inspection, including candidate `default.xex` discovery.
+- XEX2 fixed-header and optional-header parsing.
+- STFS metadata inspection.
+- Xbox 360 content-directory classification for DLC, title updates, and saved games.
+- Explicit load-plan blockers so recognizing a file is never confused with executing it.
+
+These readers do not authenticate or decrypt commercial disc content, validate all container trust data, extract every executable format, map an executable into guest memory, or start a game.
+
+## BO2 identification
+
+The BO2 content title ID tracked by the metadata scanner is `415608C3`. Recognizing this ID or a DLC folder is only a metadata match; it does not establish that the game, a title update, or a DLC package is valid or compatible.
 
 ## Design principles
 
-1. Keep CPU, memory, graphics, audio, and system services separate.
-2. Add behavior only with tests and documented assumptions.
-3. Keep platform-specific UI out of the emulator core.
-4. Never describe a placeholder as implemented hardware.
-
-## XenonProcessor
-
-`XenonProcessor` defines the documented three-core / six-hardware-thread
-shape: three cores, two hardware-thread contexts per core. Each stable
-`XenonThreadID` maps to its core and per-core thread index, and owns an
-independent starter `PowerPCState`.
-
-This is only a state/topology container. It does not implement thread
-scheduling, synchronization, shared caches, exceptions, or parallel execution.
-
-
-## Multi-format load preparation
-
-`Xbox360GameFormatInspector` identifies candidate XEX2, ISO-9660, STFS and
-Games on Demand directory signatures. `XEX2Header` can read the fixed header
-and bounded optional-header table directly from a file without loading the
-whole executable into RAM. `Xbox360LoadPlan` connects format inspection to
-explicit next-step blockers so detection is not mistaken for a bootable game.
-
-The XEX2 parser currently exposes fixed fields and selected optional headers;
-it does not implement security-info validation, image decompression, PE image
-mapping, imports, relocations, or kernel startup. ISO filesystem traversal,
-GOD segment assembly, and STFS metadata/trust validation remain future work.
-
-
-## Bounded CPU execution harness
-
-`PowerPCExecutionEngine` repeatedly steps the existing interpreter up to a
-caller-supplied instruction budget and reports why it stopped. This makes the
-implemented instruction subset testable as a small program. Unsupported
-instructions and memory faults stop the run; the engine is not a complete
-Xenon scheduler, exception model, or game execution environment.
+1. Keep actual CPU/GPU/audio/kernel execution in the upstream native emulator.
+2. Keep file inspection separate from game execution.
+3. Add parsing behavior only with bounded reads, tests, and documented assumptions.
+4. Never describe a placeholder, file signature, or title ID match as a bootable game.
+5. Use only game files and system software the user is legally permitted to use.
