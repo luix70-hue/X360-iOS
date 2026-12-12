@@ -10,6 +10,10 @@ Use the pinned native [XeniOS/Xenia](Documentation/XENIOS_UPSTREAM.md) implement
 
 The SwiftUI prototype is separate from the native XeniOS host. The production path is to build and brand the XeniOS native iOS app, then integrate the file-library and BO2-focused workflows into that host.
 
+## Branding
+
+- BO2 Zombies icon artwork: [`Branding/BO2-Zombies-II-icon.jpg`](Branding/BO2-Zombies-II-icon.jpg). It is prepared as the app-icon artwork; this repository does not yet contain an Xcode app project or asset catalog to wire it into the signed native bundle.
+
 ## Kept in this repository
 
 - Bounded ISO-9660 and GDFX disc metadata/directory readers.
