@@ -1,0 +1,54 @@
+name: Native XeniOS iOS build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xenios-native-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # Standard GitHub-hosted macOS runner; do not use paid larger runners.
+    runs-on: macos-26
+    timeout-minutes: 360
+    steps:
+      - name: Check out X360-iOS and pinned XeniOS submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install native build tools and Python dependencies
+        run: |
+          brew install cmake ninja
+          python -m pip install --upgrade pip
+          python -m pip install meson mako pyyaml packaging
+
+      - name: Build the real XeniOS iOS host and package IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/build-xenios-ios.sh
+
+      - name: Upload native IPA
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: X360-iOS-native-IPA
+          path: build/xenios-artifacts/X360-iOS-native.ipa
+          if-no-files-found: error
+          retention-days: 7
