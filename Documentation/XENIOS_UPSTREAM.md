@@ -15,7 +15,7 @@ On a compatible Mac with Xcode and the required native build tools installed, ru
 bash scripts/build-xenios-ios.sh
 ```
 
-The script initializes the pinned submodule, verifies the exact upstream commit, installs/prepares the upstream shader and data dependencies, configures the arm64 iOS device target with CMake, builds `xenia-app`, and packages the native host as an ad-hoc-signed IPA.
+The script initializes the pinned submodule, verifies the exact upstream commit, applies the local compatibility patch in `patches/xenios/ios-sdk-compat.patch`, installs/prepares the upstream shader and data dependencies, configures the arm64 iOS device target with CMake, builds `xenia-app`, and packages the native host as an ad-hoc-signed IPA. The patch compile-time guards the optional iOS 27 external-display scene-accessory API so an iOS 26 SDK does not attempt to compile symbols it does not declare; external-display accessory registration is omitted on older SDKs.
 
 A manual GitHub Actions workflow is also available at `.github/workflows/xenios-native-build.yml`. It uses the standard `macos-26` runner (not a paid larger runner) and is triggered manually from the Actions tab. GitHub account minute quotas and runner availability may still apply.
 
