@@ -1,0 +1,21 @@
+diff --git a/src/xenia/ui/ios/app/ios_external_display.mm b/src/xenia/ui/ios/app/ios_external_display.mm
+--- a/src/xenia/ui/ios/app/ios_external_display.mm
++++ b/src/xenia/ui/ios/app/ios_external_display.mm
+@@ -177,6 +177,7 @@
+ }
+ 
+ NSObject* XeniaExternalDisplayRegisterSceneAccessory(UIViewController* view_controller) {
++#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 270000
+   if (@available(iOS 27.0, *)) {
+     UISceneConfiguration* configuration = [[[UISceneConfiguration alloc]
+         initWithName:@"External Display"
+@@ -188,6 +189,9 @@
+     registration.enabled = YES;
+     return [registration retain];
+   }
++#else
++  (void)view_controller;
++#endif
+   return nil;
+ }
+ 
