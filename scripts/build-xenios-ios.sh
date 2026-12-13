@@ -6,6 +6,7 @@ PINNED_XENIOS_COMMIT="76d9d58c216d521abc9317c9d6d707f7b8f9bc27"
 XENIOS_DIR="${XENIOS_SOURCE_DIR:-${ROOT_DIR}/vendor/XeniOS}"
 BUILD_DIR="${XENIOS_BUILD_DIR:-${XENIOS_DIR}/build-ios}"
 OUTPUT_DIR="${XENIOS_OUTPUT_DIR:-${ROOT_DIR}/build/xenios-artifacts}"
+IOS_SDK_COMPAT_PATCH="${ROOT_DIR}/patches/xenios/ios-sdk-compat.patch"
 
 fail() {
   echo "error: $*" >&2
@@ -60,6 +61,20 @@ cd "${XENIOS_DIR}"
 
 ACTUAL_COMMIT="$(git -C "${XENIOS_DIR}" rev-parse HEAD)"
 [[ "${ACTUAL_COMMIT}" == "${PINNED_XENIOS_COMMIT}" ]] || fail "XeniOS checkout mismatch: ${ACTUAL_COMMIT}"
+
+# The pinned upstream source uses iOS 27 external-display accessory types.
+# Older installed SDKs (including the iOS 26 SDK) cannot parse those symbols,
+# even though the code is guarded by @available at runtime. Compile that
+# optional feature only when the SDK declares the API.
+[[ -f "${IOS_SDK_COMPAT_PATCH}" ]] || fail "missing iOS SDK compatibility patch: ${IOS_SDK_COMPAT_PATCH}"
+if git -C "${XENIOS_DIR}" apply --reverse --check "${IOS_SDK_COMPAT_PATCH}" >/dev/null 2>&1; then
+  echo "XeniOS iOS SDK compatibility patch is already applied"
+else
+  git -C "${XENIOS_DIR}" apply --check "${IOS_SDK_COMPAT_PATCH}" \
+    || fail "iOS SDK compatibility patch no longer matches the pinned XeniOS source"
+  git -C "${XENIOS_DIR}" apply "${IOS_SDK_COMPAT_PATCH}"
+  echo "Applied XeniOS iOS SDK compatibility patch"
+fi
 
 cd "${XENIOS_DIR}"
 
